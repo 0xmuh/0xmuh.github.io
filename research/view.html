@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research</title>
+<!-- This page displays the Markdown (.md) files in the research folder. Do not delete it. -->
+<link rel="stylesheet" href="../assets/research.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/http.min.js"></script>
+</head>
+<body data-manual="1">
+<canvas id="bin" aria-hidden="true"></canvas>
+<main class="page">
+  <nav class="topbar">
+    <a class="logo" href="../" aria-label="Home">0<b>1</b></a>
+    <a class="btn" href="../#research">&larr; All research</a>
+  </nav>
+  <article>
+    <header class="post-head">
+      <h1 id="title">loading&hellip;</h1>
+      <div class="meta"><span data-date></span><span data-read></span></div>
+    </header>
+    <div class="prose" id="body"><p class="loading">01001100 01001111 01000001 01000100</p></div>
+  </article>
+  <p class="foot">&gt; 0xmu _</p>
+</main>
+<script src="../assets/research.js"></script>
+<script>
+(async () => {
+  const file = new URLSearchParams(location.search).get('p') || '';
+  const body = document.getElementById('body'), title = document.getElementById('title');
+  // only plain file names inside this folder
+  if (!/^[\w.\-]+\.md$/i.test(file)) { title.textContent = 'not found'; body.textContent = ''; return; }
+  try {
+    const res = await fetch(encodeURIComponent(file), { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    let text = await res.text(), meta = {};
+    const m = text.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+    if (m) {
+      text = text.slice(m[0].length);
+      m[1].split('\n').forEach(line => {
+        const i = line.indexOf(':'); if (i < 0) return;
+        meta[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim().replace(/^["']|["']$/g, '');
+      });
+    }
+    const name = file.replace(/\.md$/i, '');
+    const t = meta.title || name.replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/[-_]+/g, ' ');
+    document.title = t; title.textContent = t;
+    const date = meta.date || (name.match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
+    [['description', meta.description || ''], ['date', date]].forEach(([n, v]) => {
+      const el = document.createElement('meta'); el.name = n; el.content = v; document.head.appendChild(el);
+    });
+    body.innerHTML = marked.parse(text);
+    window.ResearchPage();
+  } catch (e) {
+    title.textContent = 'not found';
+    body.innerHTML = '<p class="loading">404 &mdash; 00110100 00110000 00110100</p>';
+  }
+})();
+</script>
+</body>
+</html>
