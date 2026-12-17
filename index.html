@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>0xmu</title>
+<style>
+  :root{ --fg:#f0f0f0; --dim:#555; --bg:#0a0a0a; }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  body{
+    font-family:"Courier New",monospace;
+    background:var(--bg); color:var(--fg);
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:flex-start; gap:28px;
+    overflow-x:hidden; position:relative; padding:32px 0;
+  }
+  /* animated 0/1 background */
+  #bin{ position:fixed; inset:0; width:100%; height:100%; z-index:0; display:block; pointer-events:none; }
+  .card{ position:relative; z-index:1; text-align:center; padding:36px 32px;
+    border:1px solid var(--dim); border-radius:14px;
+    background:rgba(10,10,10,.8); box-shadow:0 0 40px rgba(255,255,255,.12);
+    max-width:640px; width:92%; display:flex; flex-direction:column; align-items:center; }
+  .face-wrap{ width:100%; display:flex; justify-content:center; margin-bottom:14px; }
+  #face{ display:block; max-width:100%; height:auto; cursor:crosshair; }
+  .hint{ color:var(--dim); font-size:12px; letter-spacing:2px; direction:ltr; margin-bottom:18px; height:40px; display:flex; align-items:center; justify-content:center; transition:color .2s; }
+  .hint.icu{ color:#fff; font-size:clamp(20px, 6vw, 30px); font-weight:700; letter-spacing:8px; white-space:pre; text-shadow:0 0 16px rgba(255,255,255,.8); }
+  h1{ font-size:42px; letter-spacing:4px; text-shadow:0 0 14px rgba(255,255,255,.5); direction:ltr; min-height:1.2em; }
+  .bio{ color:#c9c9c9; margin:22px 0; line-height:2; font-size:15px; direction:ltr; }
+  .links{ display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  a.btn{ color:var(--fg); text-decoration:none; border:1px solid var(--dim);
+    padding:10px 20px; border-radius:8px; transition:.2s; font-size:15px; min-height:44px; display:inline-flex; align-items:center; }
+  a.btn:hover, a.btn:focus-visible{ background:var(--fg); color:#0a0a0a; box-shadow:0 0 18px rgba(255,255,255,.6); }
+  a.btn:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }
+  .tag{ margin-top:26px; color:#8a8a8a; font-size:13px; letter-spacing:2px; direction:ltr; }
+  .cursor{ animation:blink 1s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  /* ---------- research list ---------- */
+  .panel{ position:relative; z-index:1; width:92%; max-width:640px; border:1px solid var(--dim); border-radius:14px;
+    background:rgba(10,10,10,.8); padding:28px 28px 18px; direction:ltr; }
+  .panel-head{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:18px; }
+  .panel-head h2{ font-size:22px; letter-spacing:3px; }
+  .count{ color:#8a8a8a; font-size:13px; letter-spacing:2px; }
+  .post-item a:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }
+  .posts{ list-style:none; }
+  .post-item{ border-top:1px solid #222; }
+  .post-item a{ display:grid; grid-template-columns:110px 1fr; gap:6px 18px; padding:18px 4px; text-decoration:none; color:var(--fg); transition:background .15s; }
+  .post-item a:hover{ background:rgba(255,255,255,.05); }
+  .post-item time{ color:#8a8a8a; font-size:13px; padding-top:3px; }
+  .post-item .t{ font-size:17px; font-weight:700; line-height:1.5; unicode-bidi:plaintext; }
+  .post-item .d{ grid-column:2; color:#c9c9c9; font-size:14px; line-height:1.8; unicode-bidi:plaintext; }
+  .empty{ color:#8a8a8a; text-align:center; padding:24px 0 12px; font-size:14px; }
+  @media (max-width:560px){ .post-item a{ grid-template-columns:1fr; } .post-item .d{ grid-column:1; } .panel{ padding:22px 16px 14px; } }
+  @media (max-width:480px){ h1{ font-size:30px; letter-spacing:2px; } .card{ padding:26px 18px; } }
+  @media (prefers-reduced-motion: reduce){ .cursor{ animation:none; } }
+</style>
+</head>
+<body>
+<canvas id="bin" aria-hidden="true"></canvas>
+
+<div class="card">
+  <div class="face-wrap"><canvas id="face" role="img" aria-label="Character drawn in 0s and 1s whose eyes follow your mouse"></canvas></div>
+  <div class="hint" id="hint" aria-live="polite"></div>
+
+  <h1 id="name">Muhannad Alharbi</h1>
+  <p class="bio" id="bio">
+    Vulnerability Research | Web Exploitation Expert | Source Code Review |
+    Exploit Developer | CWES &amp; CWEE Certified
+  </p>
+
+  <div class="links">
+    <a class="btn" href="https://github.com/0xmuh" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn" href="https://x.com/0x__mu" target="_blank" rel="noopener">Twitter / X</a>
+    <a class="btn" href="https://www.linkedin.com/in/muhannad-alharbi-22a483387/" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+
+  <div class="tag">&gt; <span id="tag">access granted</span> <span class="cursor">_</span></div>
+</div>
+
+<section class="panel" id="research" aria-labelledby="research-h">
+  <div class="panel-head">
+    <h2 id="research-h">/research</h2>
+    <span class="count" id="count"></span>
+  </div>
+  <ul class="posts" id="posts"></ul>
+  <p class="empty" id="status">loading&hellip; 01001100 01001111 01000001 01000100</p>
+</section>
+
+<script>
+(() => {
+  const FACE = {"w": 140, "h": 125, "s": 1.25, "ink": "//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+Gp6+0u7/AwsLBxcbGxcXGxsPAvr25tK+toIiWs6+L////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////0vr6+vrs3NjJt7m/uLW2tre8ydjg5vf6+vr6+vr6+tL////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////a+vr648uyjWVKRTIeIiMcGRsZGRwuRE9Yc5a0xtjx+vr50bP////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////n+vjt3bR3RzAuNC8tMDMzMjMzMzEuLSwsLS0vMTE8Y6DU7PP6+unG/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////5LR+Prms3EzFSEvMzQ2MTEyMjIyMTEwLzAzNTMxLy8vLSgmJzZThtL6+vbqxv///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////5LM7PrdiFAyJh8gLDQ1NTU2NTQzMjIxMTExMTM0MzM0NTc1MCknJx0aR3O39frv48r///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+l8fr6xGsvGxonOD87NTExMTQzMjMyMTExMjIxMTExMjM0NTQ0NTo6KhcZJUd7uvr69s7/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////0vr63qlSIS86PDYyMDAyMjIyMjIyMjIyMjIyMjIyMjIyMjIxMjIzMTE0OjkzHhZHqNf2+tj//////////////////////////////////////////////////////////////////////////////////////////////////////////////////+/69d6BIg8tNTEuMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzMxMjQ6KA4hXLTz+vT//////////////////////////////////////////////////////////////////////////////////////////////////////////////8rx+vK3dEwxLDExMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTIwKyckQZ36+vP////////////////////////////////////////////////////////////////////////////////////////////////////////////N+vrLh21fPzU1MzEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxMTM1MSwgMnrL+vHTq///////////////////////////////////////////////////////////////////////////////////////////////////////3fr6xn1WYGI2LTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjEyNiwcJlm8+vrYsP///////////////////////////////////////////////////////////////////////////////////////////////////9f67b5xW21wUS4uNDIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIwMjYuHFSw7vrYqP/////////////////////////////////////////////////////////////////////////////////////////////////h+vOzV1tqdWVDMjEzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjQ3GTSb9frR////////////////////////////////////////////////////////////////////////////////////////////////z/jto2JhZWhtWDAxMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjM1ECaj9Pf//////////////////////////////////////////////////////////////////////////////////////////////7v6+qRgYGppaWNJLjIzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzgsGTih8fT/////////////////////////////////////////////////////////////////////////////////////////////+fazY1duaWZrXD8xMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIzMjozGy6n8/T//////////////////////////////////////////////////////////////////////////////////////////+/2x2dZaGppZmtVODMyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIzMTgyCka9+vr////////////////////////////////////////////////////////////////////////////////////////W+NF7aWpraWhqaEoxNTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjMzMjIyGGvj9uL/////////////////////////////////////////////////////////////////////////////////////2fjVimRmbGtmaHBbPC80MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzMzMzUuKHTs+OT//////////////////////////////////////////////////////////////////////////////////8P6+qpeaGdraWVpcFE1MDIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjMzMzgjOqH2+tH///////////////////////////////////////////////////////////////////////////////+t8vC2dWBqaGlmZWloRS8zMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIzNDgpPsT17Mj///////////////////////////////////////////////////////////////////////////////r5xHBba2VoZ2VnaWI7KzQyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjMxPCoZa9366v////////////////////////////////////////////////////////////////////////////+y+euFZGlmZWdmZmlpXDgrMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzI1Ni4qnvX21///////////////////////////////////////////////////////////////////////////m/btr15aaWdnZmZobGdKMy8zMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIzMzMzLi02p/rywP///////////////////////////////////////////////////////////////////////3vi97psZGdnaWlkZmtsXToxMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTExNQtQzPnp////////////////////////////////////////////////////////////////////////1frXhF1rbGhpaGRnb2tQMzAzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxIiB9+vrG///////////////////////////////////////////////////////////////////////l9KxfamVoamlnZmdyZ0QyMDMyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzMzMi47G0HL9uL/////////////////////////////////////////////////////////////////////z/fYfVBnZ2lpaWhnZnFhODAxMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMDMoJmnp+tf////////////////////////////////////////////////////////////////////0+qdjYGZoaGhoaWhnbVozLjEzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxMDQfNM/65bj///////////////////////////////////////////////////////////////////bffVpuZ2loaGhpaWhmTi8uMjMyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIwOCIagN301v/////////////////////////////////////////////////////////////////x9Z5mZGxoaWhoaGloamJGKjE1NTU0MzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjE0Lx8uyPri//////////////////////////////////////////////////////////////////ria15tZ2hoaGhoZ2dqXkErMjY2NjUzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTE4Lxeg7+rE///////////////////////////////////////////////////////////////l8LBjXWpoaGhoaGdlZ2tYOzAyMzMzMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxMTU0Kkm2+ub/////////////////////////////////////////////////////////////rvrehWVgZmloaGhoZmVnbFM2MTEwMDEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjMyAnb68v/////////////////////////////////////////////////////////////A+s1kZWloaGhoaGhmZmdsUjQwMTAwMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjUXYNn2yv///////////////////////////////////////////////////////////9zxr1hja2loaGhoaGZmaW9SMTAxMjExMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyNTVUrfjp//////////////////////////////////////////////////////////+7+dmHYGVnZmhoaGhoaGhsbU0vLzAxMjMzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjI0OTqF+vrB/////////////////////////////////////////////////////////9P6vG1saGdmZ2dnZ2hoam5lRzAwMDE0NjUzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzMzMzMzMzMzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjI8Ilvu+dD/////////////////////////////////////////////////////////5falZWtmZ2dnZ2hnaGRjal5CMzczNDQzMzIxMjIyMjMyMjMyMjIyMjIyMjIyMjIyMjIyMjM1NjY2NjY2NjQyMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMDwaOr/27f/////////////////////////////////////////////////////////y2Y1na2ZmZ2dnZmFsd2tdPxoMEQ0MCxMnPzwyMDIyMzMzMzIyMjIyMjIyMjIyMjIuLDY7KxgQDgsNEBEVHzU/NTExMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxOScvhuz6////////////////////////////////////////////////////////z/i9emhrZmZnZ2docGVPTmtoT0VKSkVCQDAUHzY6NTIzMzMzMjIyMjIyMjIyMjIxLzg6HREgOERLQUBGSEExGRgyOTUyMjEyMjIyMjIyMjIyMjIyMjIyMjIyMjI1NClX6Pr////////////////////////////////////////////////////////l+q1saGlmZ2doaGVYXGp+ss/Py87OzMm3jFY4ICA3NDMzMzMyMjIyMjIyMjIyMzQ0Jhs6UHiryNHJxsrLvJVmRyshLjQxMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjI3JkHV+tn///////////////////////////////////////////////////////b5mmJqZ2dnaGdkZEeG6/r6+fX2+PT1+Pr6+q87FTAzNDU0MzIyMjIyMjIzMjE2LjQfHq36+vr49/j4+Pj6+vrkXiEhLDE1MzIyMjIyMjIyMjIyMjIyMjIyMjIyMjcsO6v1677/////////////////////////////////////////////////////9eeDWWpnZ2dqX1iGxuz6+vezkJibmpWg0fr69uGQLy41NjQzMjIyMjIyMjMyMjcTJovj9vr615iYmZmam67w+vrqqDgYNDUyMjIyMjIyMjIyMjIyMjIyMjIyMjIyNiwyg+L5zv/////////////////////////////////////////////////////z2XpYamdnaWdgetL6+s99RCQZGhsbGR0tU6Pw+uiiOy05NTMyMjIyMjIyMTQ0KzWI5frwoFsyGhoaGhobIUF9zvrxuVEdNTIyMjIyMjIyMjIyMjIyMjIyMjIyMjI1LSxi1PrU//////////////////////////////////////////////////////LIdl1saGZoWXPI+vqpSBEAAAAAAAAAAAAALGTI+vKLNCg4MjIyMjIxMjIyMi4xjff60GspAAAAAAAAAAAAABBIlvr6r0ImMjQyMjIyMjIyMjIyMjIyMjIyMjIyMjMuLE/N+tj////////////////////////////////////////////////////T8rBwYmpoaVtutPr5rTUAAAgGBQUFBgYFCAYAAGDY+ON1MTExMjIyNDQ0MjgsLHjc3qpkAAAGBgQFBQUFBQYIAAAgseruoTksMTMyMjIyMjIyMjIyMjIyMjIyMjIyMzAtQ8X64P///////////////////////////////////////////////////+7xmGNeYWBoUaT6+fo5AAkBBwEAAAAAAAAAAQICBlzh+tFhHzUyMjIwLzEuLhw80vpyAAABAQAAAQAAAAAAAAACAgAkpffmfyQlNjIyMjIyMjIyMjIyMjIyMjIyMjIyMSwxtPrntf//////////////////////////////////////////////////+u6FVVVZVVhouvr6+j4ABgERBQABAAAAAAAAAAMAGpPs+X4ZOjI2NCYcJCsTDF3j+mMAAAAAAAIJAAAAAAAAAAAAAABYzvq+Kx42MjIyMjIyMjIyMjIyMjIyMjIyMjIzKyGh+um5///////////////////////////////////////////////////66o1vdXlzapfb9PP5WQ0gH0IsGBocHRsiJR0dHCQiU936qzstNDM8RkNARSlBr/LUXBkjHx4fHRsdHR0gIiEfHh8gJS2c+uVZKzMzMjIyMjIyMjIyMjIyMjIyMjIyMjUrGZH27b7///////////////////////////////////////////////////rx0crOz83G3PX39vq9mqipuK+kpqeopqutqKemrqqt6/bNZCQ2IV6yuLa3rr7u+uG4o6mpqamloaenp6mrqqmoqKmvocn58ng2LzQyMjIyMjIyMjIyMjIyMjIyMjIxNSoShfDwxv//////////////////////////////////////////////////+vf6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+t9wIjcYd/r6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vryeTcvNDIyMjIyMjIyMjIyMjIyMjIyMjE1Kg125fTO///////////////////////////////////////////////////66NbNzs3MzdDR0dLSztHRytPHvr/AwsPDw8PAv76+vbzXt10kNCVftMTCvbm7wsPDwcLCwcHCw8PEw8LExcTCwsHBwb+5xL1lNjAzMjIyMjIyMjIyMjIyMjIyMjIyMTQrEWjZ+NX///////////////////////////////////////////////////rOeWRpaGZlZ2dnaGhpZGVlUDEqNDY8MzAzMS0yNDQyKSo6PzEtNTMqLjEtKCkrLjY2MC0uLi4vMjsyLTAvLi4uLi4tLCgqNDUxMTIyMjIyMjIyMjIyMjIyMjIyMjIxMysYZ9X62///////////////////////////////////////////////////9b1sWF9eXl1eXl5eXl5aX2A/JiYiGCMlJignKSAZJTYyNykgNDswICMyMjwpFB8jJCMmKRkWHyclKCUjJCUlJSUlJSUlJCMlLDAyMjIyMjIyMjIyMjIyMjIyMjIyMjI0KhxTxPrf///////////////////////////////////////////////////yt3ZnbW5tbW1tbW1tbW1zck49LjZMMy83OjYzIGKtt7nAp1oWFx1gqba2vbJzJDA1NjIuPUpANzo4OTo5Ojo6Ojo6Ojo7OjgyMTIyMjIyMjIyMjIyMjIyMjIyMjIxNDUqH0q7+uD///////////////////////////////////////////////////K0c2NpamloaGhoaGhqaW5sTDQiL2B9SSQlIi5Uwfr6+vr6w2FXcsP6+vr6+tZWLiQnJDmHajUtMTAwMDAvLzAwMDAvLy8wMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjE0NSkeUMH64P//////////////////////////////////////////////////8LJzZGppaWloaGhoaGlobWxOMzYsP8egW1JXetP69vby8/j6+vr6+vn49vb3+dV0UVBlnMBaJDcwMDAwMDAwMDAwMDAwMDEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTQ1JxxVxPrg///////////////////////////////////////////////////xtXNla2loaGhoZ2VmZmVra040Mi8vZc/x6evv+Pr3+Pb2+vr6+vr6+vj39/T0+O7r5/HtXywxNDExMTExMjIxMTExMTExMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxNDUoHVHA+uD///////////////////////////////////////////////////K2dGVqaWloaGpsbW1saGxtUTQsMiske9T6+vr6+vr6+vrfm4CJhqjd+fr6+vr6+vr64IswKDUyMjIyMjIyMjExMTIyMTEyMDAwMC8wMTIyMjIyMjIyMjIyMjIyMjIzNCgdUMD64P//////////////////////////////////////////////////8rl1ZWppaWZpbG1rbG5vc3BPNjI6OC82UoGzycvHzMqvmms8NDg5SGKBr8jRz8rGtZFeOjk7PDs7Ozs7Ozs6OTg4ODg5OTk5Ojo4NjUyMjIyMjIyMjIyMjIyMjIyMjIzKR5QwPrg///////////////////////////////////////////////////xt3RlamhqaV1UVVdXWltkYj4cGSMlKBwECC1GRkBFQiAHAxAdGR0PAAEhQExKRUUvCwUfJCMjIyMjIyMjIiAfHh4eHR4eICEjJCcsMDEyMjIyMjIyMjIyMjIyMjIyMjMsH0y++uD///////////////////////////////////////////////////K6dWRqaGdtZWFpcG9tanN5XTQtODU2Nzo2KiYnKSYlLjU6NzIxMTM3NSwlJScmKC02Ozc1NTU1NTU1NTU1NDIxMTM2Nzk8OzItLzAvMzMzMjIyMjIyMjIyMjIyMjIyNC4bUML63v//////////////////////////////////////////////////+c57Y21rYGmu4OTh4ePo6+3p4d7f3d3d3t3b3d7f397g4uLh4N/c3d7d29ra2tra3ODh4eHh4eHh4eHh4eHh4eHh4evv8fTxzbWcfFxBMjEzMjIyMjIyMjIyMjIyMjE2MBdk0/rY///////////////////////////////////////////////////60nhkaF94xu/6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr64cKdhYd2ZEg2OTQyMjIyMjIyMjIyMjIyMjIyMDYxFXHf99H///////////////////////////////////////////////////rXeGhdYq36+sKapqGgoJ6em4R9g4B/fn5+fn19fX5/f39/fn18fHx8fH19fn5+fn9/f35/f39/f39/f39/fn58fXlcSTAeIiQfFxgmLTIzMjIyMjIyMjIyMjIyMjMvNzIKeOj0yv//////////////////////////////////////////////////+uF5aFp53PTbfEBRTk9RUlNLHxEZFBEQEBESExMTFBQUFBQTEg8PDw8PEBESEhISEhISExMTExMTExMTExMTEQ8PFB4nLjM0NDQ2NzUzMjIyMjIyMjIyMjIyMjIyMy84NAZ98e++///////////////////////////////////////////////////66XhkXojv+rpsWWxvcHJ3enJLPEA8Ozw8PkBBQkE/PTw9Pj4+PT09PT09PT09PTs5OTk5OTk5OTk5OTk5OTk6PDw6ODYzMzMyMjIyMjIyMjIyMjIyMjIyMjIyMjIyLzk3EYb167H///////////////////////////////////////////////////rvhWZXge76u2JMaWdmZ2ptbEUuMCwvMTExMTAxMTAvLi4vLy8wMDAwMTExMTEyMTIyMjIzMzMzMzMzMzMzMzMzMzMzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxOTcbk/rosf//////////////////////////////////////////////////8/GYbVRuxPDnomhpZmhnZmluTTIvMjMzMjEwMDAwMDExMDExMTAwMDAxMTExMTExMTExMTIyMjIyMjIyMjIyMTExMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjM4NSaj+uX////////////////////////////////////////////////////f8axvW2KN8Prrs3Fpa2pmaHJUNzM4NTQzMjIyMjIyMzMzMzMzMjIyMjIyMzMyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzc0Nrj64f/////////////////////////////////////////////////////yvW5fZ2y02/rjemZnaWZpcFY6MjMxMDAxMTExMTEyMjIyMjIxMjIyMTEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjI1NDJKy/rc//////////////////////////////////////////////////////TQc1hvZFV8vbh3Y2RpaGprWj8vMDExMTIyMjMzMzMzMzMzMzMzMzMyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjcyLlvR+tb/////////////////////////////////////////////////////9Od/V2xqZ1pYYmlsaWdoaWlcQS4xMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyOS4rbtn60f/////////////////////////////////////////////////////295ZgaGlrZFdaZ2hoaGhoaGVHLzIxMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjQ7LDCQ6vfI/////////////////////////////////////////////////////+v6rW5nZ2hsa2loZmdoaGhoa0svNDEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzosQcn34v//////////////////////////////////////////////////////2fq2dGdoaWhnaGhoaGhoaGdrTjEzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxOC1O6vr/////////////////////////////////////////////////////////98R+Z2loaWloaGhoaGhoZmtUNjEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIwMmro+v/////////////////////////////////////////////////////////p7qJqamdnaGhoaGhoaGhna1k8LzEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyNxw8s/Tv/////////////////////////////////////////////////////////9/6sWNraGdoaGhoaGhoaGhqYEUsMDIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjM9ET3Z+dT/////////////////////////////////////////////////////////y/rNfGZnaWloaGhoaGhoZ2tnSywwMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIzMzUhZO76w/////////////////////////////////////////////////////////+V6O6qXWVpaWloaGhoaGhnbW1SMTAzNDIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjM1LD6Y+vb////////////////////////////////////////////////////////////G+shhZWlpaWhoaGhoaGhscVw4MDQ1MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxMjkmVb765P///////////////////////////////////////////////////////////7j62n1iZmpoaGhoaGhoaGZxZD0zNDUyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIzORd09fbN/////////////////////////////////////////////////////////////+vqpW9jaGhoaGhoaGhoZnBoRDUxMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzY0G4/67P////////////////////////////////////////////////////////////////jTY1xuZ2hoaGhoaGhmbmlLNjAxMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjA5NhFi0vPV////////////////////////////////////////////////////////////////+e57YWxoaGhoaGhoaGdqaVU4MTMyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTYsErD67cL////////////////////////////////////////////////////////////////b9M13XGxoaGhoaGhoaGdqYzwxMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjE3KB5Y0fjnuP/////////////////////////////////////////////////////////////////4+I1VamhpaGhoaGhoZmtmQTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMDgiHpTp+tX//////////////////////////////////////////////////////////////////976wHFdaGppaGhoaGhnampQNS4zMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTIwNShF1/X33ar/////////////////////////////////////////////////////////////////p+zsllBsamloaGhoaGdpbGA4KjMyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTIxMDwmLIry+vr00f//////////////////////////////////////////////////////////////////4vrBa2NqamhoaGhoZ2ltZ0AtMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxMTExNR1R0/rX1fjz//////////////////////////////////////////////////////////////////+v9e6tYGZraGhnaGhnaW1rTTUyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIwMTUYPKr69Xlw0Pr3//////////////////////////////////////////////////////////////////+2+uCPZGNqaGdoaGhnaW9aPTEzMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjEyMxeE9fSuaUuJ8vrR///////////////////////////////////////////////////////////////////i9tBqWmlnZ2hoaGhobGVGLTM3NTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjEwNzYcUcb6529cT27Y+fL////////////////////////////////////////////////////////////////////68KFpY2tnaGhoaGhnbFM2MjMzMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTM0LTOp8emnXFpjZZbm+tn//////////////////////////////////////////////////////////////////9z65I5fZmhoaGhoaGZrY0guLDAyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIxNiAdi+X4xmhiYWpeZMj278b//////////////////////////////////////////////////////////////////+/6wXZZaGhoaGhoaGdsWDAsMDIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMzMvH0nh+tqQZGNkZl5in+T64f///////////////////////////////////////////////////////////////////+r2s2JpZmhoaGhoZm9rSC8tMjIyMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjMwOStWx/T6pU9jYmRlYV1ozPrptP//////////////////////////////////////////////////////////////////yPrpnlxoamhpaGhnbHBfNSsxMjIxMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjMxMj0OO7X4+rhmUmViZGVlXVW/+u7G////////////////////////////////////////////////////////////////////2frimV1gbGhpaGhobWxKMC4zMjEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIzMDQyGSmU9frEcVhmZWRkZWZfVK7z9tf/////////////////////////////////////////////////////////////////////2/roi2Bja2hoaGdqbWRDMDEyMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIzMycfk+700mhXZ2dlZWVlZmFXhtf65v//////////////////////////////////////////////////////////////////////3vrqiltoZ2hoaGhpb1w8LDIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjMlL4vl+cd0UFtmZWVlZWVlYl1ftPrx////////////////////////////////////////////////////////////////////////9vrTgVhrZGZpZ2hsbUsuMjEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMi47HBp54PrcjFpgZGRlZWVlZWRjZFak+vS8////////////////////////////////////////////////////////////////////////6fnXlV1laWhoaGhxYkMyMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjE0OygreuD6545NY2dmZWVlZWVlZGNoUpv69ML/////////////////////////////////////////////////////////////////////////8PrbjmBfaWlmaGtwXjstLjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjEyNiwVNYzg+vKgWFNnZWVlZWVlZWVkY2tQlPf0xf//////////////////////////////////////////////////////////////////////////7PrdmmdgaWlpZ25tUzIuMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyNTUrITGP6vrhq2NabWNlZWVlZWVlZWRkbFKS8vXE////////////////////////////////////////////////////////////////////////////8fr6pGtqZWVpaGxsSDUwMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjQxKyhRufX645dTXWlhZWVlZWVlZWVlZGRsWJbx9cP/////////////////////////////////////////////////////////////////////////////+vrpuXpUYWloam1gQS0vNDExMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjE0PBgSZ9T0+uqgX1xlZGFjZWVlZWVlZWVkY2pbnfb0v/////////////////////////////////////////////////////////////////////////////////ryzY1XVmpva2VbQCwxMTIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMTM0OzUUJ3vT+vrKgGJeZGZmZWRlZWVlZWVlZWRiaVqn+vP///////////////////////////////////////////////////////////////////////////////////r63q96WFdkcXZfOywxMzIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjM4OS0WH3On5PruqnBTW2hkZWdmZWVlZWVlZWVmZWJmXq768////////////////////////////////////////////////////////////////////////////////////+H6+s2IZ2BkbnBZOTAwMDIyMjIyMjIyMjIyMjIyMjIyMTEyMjIzMjM1MSIhMj1q9Pr63aFMTGZpZWVlZWVlZWVlZWVlZWZmY2Fmtfrv/////////////////////////////////////////////////////////////////////////////////////9by+u29imJhbGlTNy4xMzQyMjIyMjIyMjIyMjIyMjMzMzMyMjEvLi8tJDZ3zPr48NGATGVqZWVlZWVlZWVlZWVlZWVlZWdkW23B+ub////////////////////////////////////////////////////////////////////////////////////////l9PbvxpRvZF9PPDQ2NjQyMTIyMTEzNTUyMS8xNjo7NjExLiwqJEGf3u/6+uCVXlhjZmZlZWVlZWVlZWVlZWVlZWVkZ2NUeM763v///////////////////////////////////////////////////////////////////////////////////////632+vr66M+mc18yEBAdKS82PDw8Pjs3OT07LyAWEQkIDhclOWWdyfP6+ue0el5aX2ZmZWVlZWVlZWVlZWVlZWVlZWRoYk+B2PrZ////////////////////////////////////////////////////////////////////////////////////////u/fh0dL6+u3FuZVtU0ArKyceHRsZHR0VFh0uPUVTWWN2h5utzfr68MemhWlWXWhmYmVlZWVlZWVlZWVlZWVlZWVlZGhiS47j99L////////////////////////////////////////////////////////////////////////////////////////v7bqZlcHi9Pr6+vHTroZ+cl9YTUdQUkhRXX2gtdDh7/r6+vr66tCjfFtLVWtmX2JlZWVlZWVlZWVlZWVlZWVlZWVkaGJIme7zy///////////////////////////////////////////////////////////////////////////////////////sPjdpI6SkJ3D5vH09vr6+vr6+vPi4eHb3/j6+vr6+vr38+/t2sKdbV1nb2lkY2NkZWVlZWVlZWVlZWVlZWVlZWVlZWRpYkqi9fDF///////////////////////////////////////////////////////////////////////////////////////Z+s2SjY+Oh4aTqbvF0uj6+vr6+vr6+vr6+vr6+vr64MaqhnxhT1NjamRgY2NjY2RlZWVlZWVlZWVlZWVlZWVlZWVlZGhiT6/667v//////////////////////////////////////////////////////////////////////////////////////+P6zY+RkY6Lh4OJj5WdqbCvrKWhrLGysrKvrqWXkJOFeWxdWlRRWWVnY2FiY2NjZGVlZWVlZWVlZWVlZWVlZWVlZWVlZ2FTt/rptv//////////////////////////////////////////////////////////////////////////////////////6Pe/iZGRkJKSjYuLjY6NjIZ/c2VnaWpqamtpZFtWWlxdXmFjZ2lqZmNkZWRjY2NkZWVlZWVlZWVlZWVlZWVlZWVlZWVnYFfA+ub////////////////////////////////////////////////////////////////////////////////////////x6KWBkJCSko+Pj5OUlJOUkIl7aV9fYGBgYGBjZWZlZWVlZGRjZGZmZWZmZGNjY2RlZWVlZWVlZWVlZWVlZWVlZWVlZWZgYcv64/////////////////////////////////////////////////////////////////////////////////////////PbmX+QkZKRkZGPkJGRkZKPhXZnYmVnZmZmZ2dkYmJjY2NjY2RmZmZlZmZkY2NjZGVlZWVlZWVlZWVlZWVlZWVlZWVmZWBo0Prh/////////////////////w==", "eye": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgICAgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAgICAgICAgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAACAgICAgICAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAICAgICAgICAgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAgICAgICAgICAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="};
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const rnd01 = () => (Math.random() < 0.5 ? '0' : '1');
+
+  /* ---------- text decodes from 0s and 1s ---------- */
+  function decode(el, speed) {
+    const target = el.textContent.replace(/\s+/g, ' ').trim();
+    if (reduce.matches) { el.textContent = target; return; }
+    const chars = Array.from(target);
+    let f = 0;
+    const tick = () => {
+      el.textContent = chars.map((c, i) => c === ' ' ? ' ' : (i < f - 10 ? c : rnd01())).join('');
+      if (++f <= chars.length + 10) setTimeout(tick, speed); else el.textContent = target;
+    };
+    tick();
+  }
+  decode(document.getElementById('name'), 45);
+  setTimeout(() => decode(document.getElementById('bio'), 12), 500);
+  setTimeout(() => decode(document.getElementById('tag'), 40), 1600);
+  // re-scramble the name every few seconds
+  setInterval(() => { if (!document.hidden) decode(document.getElementById('name'), 25); }, 9000);
+
+  /* ---------- binary rain ---------- */
+  const c = document.getElementById('bin'), ctx = c.getContext('2d');
+  let cols, drops, fs = 16;
+  function initRain() {
+    c.width = innerWidth; c.height = innerHeight;
+    cols = Math.floor(c.width / fs);
+    drops = Array(cols).fill(0).map(() => Math.random() * c.height / fs);
+    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, c.width, c.height);
+    if (reduce.matches) {
+      ctx.font = fs + 'px monospace'; ctx.fillStyle = '#222';
+      for (let i = 0; i < cols; i++) for (let y = fs; y < c.height; y += fs) ctx.fillText(rnd01(), i * fs, y);
+    }
+  }
+  function stepRain() {
+    ctx.fillStyle = 'rgba(10,10,10,0.08)';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.font = fs + 'px monospace';
+    for (let i = 0; i < cols; i++) {
+      const x = i * fs, y = drops[i] * fs;
+      ctx.fillStyle = Math.random() < 0.08 ? '#ffffff' : '#4a4a4a';
+      ctx.fillText(rnd01(), x, y);
+      if (y > c.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i] += 0.5;
+    }
+  }
+
+  /* ---------- the face ---------- */
+  const W = FACE.w, H = FACE.h, S = FACE.s;
+  const b64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const ink = b64(FACE.ink), eyeMask = b64(FACE.eye);
+  const N = W * H;
+  const digit = new Uint8Array(N); for (let i = 0; i < N; i++) digit[i] = Math.random() < 0.5 ? 0 : 1;
+
+  // eye centers and pupil range (grid units)
+  const eyes = [1, 2].map(k => {
+    let minx = 1e9, maxx = -1, miny = 1e9, maxy = -1;
+    for (let i = 0; i < N; i++) if (eyeMask[i] === k) { const x = i % W, y = (i / W) | 0;
+      minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
+    return { k, minx, maxx, miny, maxy, cx: (minx + maxx) / 2, cy: (miny + maxy) / 2 + 0.5,
+             px: 0, py: 0, tx: 0, ty: 0 };
+  });
+  const PR_X = 3.4 * S, PR_Y = 2.9 * S;  // pupil radius
+
+  const face = document.getElementById('face'), fc = face.getContext('2d');
+  let cell = 5, sprites = null;
+  function sizeFace() {
+    const box = face.parentElement.clientWidth;
+    cell = Math.max(3, Math.min(6, Math.floor(box / W)));
+    const dpr = Math.min(devicePixelRatio || 1, 3);
+    face.width = W * cell * dpr; face.height = H * cell * dpr;
+    face.style.width = W * cell + 'px';
+    fc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // pre-render the two digits as tiny sprites
+    const mk = (color) => ['0', '1'].map(ch => {
+      const c = document.createElement('canvas'); c.width = c.height = Math.ceil(cell * dpr);
+      const x = c.getContext('2d'); x.scale(dpr, dpr);
+      x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = `700 ${cell * 1.25}px ${'"Courier New", monospace'}`;
+      x.fillText(ch, cell / 2, cell / 2 + cell * 0.06);
+      return c;
+    });
+    sprites = mk('#fff');
+  }
+
+  // follow the mouse / touch
+  let mouse = null, lastMove = performance.now();
+  function onPoint(x, y) { mouse = { x, y }; lastMove = performance.now(); }
+  addEventListener('mousemove', e => onPoint(e.clientX, e.clientY));
+  addEventListener('touchmove', e => { const t = e.touches[0]; if (t) onPoint(t.clientX, t.clientY); }, { passive: true });
+  addEventListener('touchstart', e => { const t = e.touches[0]; if (t) onPoint(t.clientX, t.clientY); }, { passive: true });
+
+  /* ---------- after 5s without movement: stare at the viewer and type I SEE YOU ---------- */
+  const STARE_AFTER = 5000;
+  const hint = document.getElementById('hint'), hintText = hint.innerHTML;
+  let staring = false, typeTimer = null;
+  function startStare() {
+    staring = true; clearTimeout(typeTimer);
+    hint.classList.add('icu'); hint.textContent = '';
+    if (reduce.matches) { hint.textContent = 'I SEE YOU'; return; }
+    const word = 'I SEE YOU'; let i = 0, flick = 0;
+    const step = () => {
+      if (!staring) return;
+      if (word[i] === ' ') { i++; hint.textContent = word.slice(0, i); typeTimer = setTimeout(step, 120); }
+      else if (flick < 3) { hint.textContent = word.slice(0, i) + rnd01(); flick++; typeTimer = setTimeout(step, 45); }
+      else { i++; flick = 0; hint.textContent = word.slice(0, i); if (i < word.length) typeTimer = setTimeout(step, 110); }
+    };
+    step();
+  }
+  function stopStare() {
+    staring = false; clearTimeout(typeTimer);
+    hint.classList.remove('icu'); hint.innerHTML = hintText;
+  }
+
+  function updateEyes(now) {
+    const r = face.getBoundingClientRect(), k = r.width / W;
+    const still = now - lastMove > STARE_AFTER;
+    if (still && !staring) startStare();
+    if (!still && staring) stopStare();
+    for (const e of eyes) {
+      const rangeX = (e.maxx - e.minx) / 2 - PR_X * 0.55, rangeY = (e.maxy - e.miny) / 2 + 0.6;
+      let dx = 0, dy = 0;
+      if (!still && mouse) {
+        const ex = r.left + e.cx * k, ey = r.top + e.cy * k;
+        const vx = mouse.x - ex, vy = mouse.y - ey, d = Math.hypot(vx, vy) || 1;
+        const pull = Math.min(1, d / 180);
+        dx = vx / d * pull; dy = vy / d * pull;
+      }
+      // while staring: pupils snap to the center of the eye
+      e.tx = dx * rangeX; e.ty = dy * rangeY;
+      const ease = still ? 0.55 : 0.25;
+      e.px += (e.tx - e.px) * ease; e.py += (e.ty - e.py) * ease;
+    }
+  }
+
+  // blinking
+  let blinkAt = performance.now() + 2500, blink = 0;
+  function blinkAmount(now) {
+    const d = now - blinkAt;
+    if (d > 260) { blinkAt = now + 2500 + Math.random() * 4000; return 0; }
+    if (d < 0) return 0;
+    return Math.sin(d / 260 * Math.PI);  // 0 → 1 → 0
+  }
+
+  let wave = 0;
+  function drawFace(now) {
+    const animate = !reduce.matches;
+    if (animate) { for (let n = 0; n < 500; n++) { const i = (Math.random() * N) | 0; digit[i] ^= 1; } wave = (wave + 0.9) % (H + 40); }
+    updateEyes(now);
+    const bl = animate ? blinkAmount(now) : 0;
+    fc.clearRect(0, 0, W * cell, H * cell);
+    for (let y = 0; y < H; y++) {
+      const wy = animate ? Math.max(0, 1 - Math.abs(y - wave + 20) / 6) * 0.12 : 0;
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const v = ink[i];
+        if (v === 255) continue;
+        let a = v / 250;
+        const em = eyeMask[i];
+        if (em) {
+          const e = eyes[em - 1];
+          // eyelid comes down while blinking
+          const lid = e.miny + (e.maxy - e.miny + 1) * bl;
+          if (y < lid) a = Math.max(a, 0.35);          // eyelid
+          else {
+            // bright eye white, black pupil
+            const ux = (x - (e.cx + e.px)) / PR_X, uy = (y - (e.cy + e.py)) / PR_Y;
+            const d = Math.sqrt(ux * ux + uy * uy);
+            const p = Math.min(1, Math.max(0, (1 - d) * 4));
+            if (a < 0.5) a = 0.9 * (1 - p);
+          }
+        }
+        if (em && a === 0) continue;
+        const alpha = Math.min(1, 0.07 + 0.93 * Math.pow(a, 1.35) + wy);
+        fc.globalAlpha = alpha;
+        fc.drawImage(sprites[digit[i]], x * cell, y * cell, cell, cell);
+      }
+    }
+    fc.globalAlpha = 1;
+  }
+
+
+  let last = 0;
+  function loop(now) {
+    if (!reduce.matches) stepRain();
+    if (now - last > 33) { last = now; drawFace(now); }
+    requestAnimationFrame(loop);
+  }
+  function init() { initRain(); sizeFace(); requestAnimationFrame(loop); }
+  addEventListener('resize', () => { initRain(); sizeFace(); });
+  reduce.addEventListener?.('change', initRain);
+  init();
+})();
+</script>
+
+<!-- ======================================================================
+     RESEARCH LIST
+     Any .html or .md file you upload to the "research" folder shows up here
+     automatically. Files whose name starts with "_" are hidden (templates, drafts).
+     ====================================================================== -->
+<script>
+(() => {
+  const CONFIG = {
+    folder: 'research',
+    // Detected automatically from the site address (0xmuh.github.io).
+    // If you use a custom domain, fill these in:
+    owner: '',      // e.g. '0xmuh'
+    repo: '',       // e.g. '0xmuh.github.io'
+    branch: ''      // leave empty for the default branch
+  };
+  const host = location.hostname;
+  const owner = CONFIG.owner || (host.endsWith('.github.io') ? host.split('.')[0] : '');
+  const repo = CONFIG.repo || (owner ? owner + '.github.io' : '');
+  const SKIP = new Set(['index.html', 'view.html']);
+
+  const list = document.getElementById('posts'), status = document.getElementById('status'), count = document.getElementById('count');
+
+  const fromName = name => {
+    const base = name.replace(/\.(html?|md)$/i, '');
+    const d = (base.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+    return { date: d, title: base.replace(/^\d{4}-\d{2}-\d{2}-?/, '').replace(/[-_]+/g, ' ').trim() || base };
+  };
+
+  // read title / description / date from the file itself
+  async function readInfo(name) {
+    const info = { name, ...fromName(name), description: '' };
+    const isMd = /\.md$/i.test(name);
+    info.href = isMd ? `${CONFIG.folder}/view.html?p=${encodeURIComponent(name)}` : `${CONFIG.folder}/${encodeURIComponent(name)}`;
+    try {
+      const res = await fetch(`${CONFIG.folder}/${encodeURIComponent(name)}`, { cache: 'no-cache' });
+      if (!res.ok) return info;
+      const text = await res.text();
+      if (isMd) {
+        const m = text.match(/^---\s*\n([\s\S]*?)\n---/);
+        if (m) m[1].split('\n').forEach(line => {
+          const i = line.indexOf(':'); if (i < 0) return;
+          const k = line.slice(0, i).trim().toLowerCase(), v = line.slice(i + 1).trim().replace(/^["']|["']$/g, '');
+          if (k === 'title' && v) info.title = v;
+          if (k === 'description') info.description = v;
+          if (k === 'date' && v) info.date = v;
+        });
+        else { const h = text.match(/^#\s+(.+)$/m); if (h) info.title = h[1].trim(); }
+      } else {
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        const meta = n => doc.querySelector(`meta[name="${n}"]`)?.content?.trim() || '';
+        info.title = doc.title.trim() || doc.querySelector('h1')?.textContent.trim() || info.title;
+        info.description = meta('description');
+        info.date = meta('date') || info.date;
+      }
+    } catch {}
+    return info;
+  }
+
+  // list the files in the research folder (GitHub API, cached for 5 minutes)
+  async function listFiles() {
+    const KEY = 'research-list:' + owner + '/' + repo;
+    try { const c = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (c && Date.now() - c.t < 5 * 60 * 1000) return c.files; } catch {}
+    if (!owner) throw new Error('no-repo');
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${CONFIG.folder}` + (CONFIG.branch ? `?ref=${CONFIG.branch}` : '');
+    const res = await fetch(url, { headers: { Accept: 'application/vnd.github+json' } });
+    if (res.status === 404) return [];
+    if (!res.ok) throw new Error('api-' + res.status);
+    const files = (await res.json())
+      .filter(f => f.type === 'file' && /\.(html?|md)$/i.test(f.name) && !/^[_.]/.test(f.name) && !SKIP.has(f.name.toLowerCase()))
+      .map(f => f.name);
+    try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), files })); } catch {}
+    return files;
+  }
+
+  function render(items) {
+    list.textContent = '';
+    for (const it of items) {
+      const li = document.createElement('li'); li.className = 'post-item';
+      const a = document.createElement('a'); a.href = it.href;
+      const time = document.createElement('time'); time.textContent = it.date; if (it.date) time.dateTime = it.date;
+      const t = document.createElement('span'); t.className = 't'; t.textContent = it.title;
+      a.append(time, t);
+      if (it.description) { const d = document.createElement('span'); d.className = 'd'; d.textContent = it.description; a.append(d); }
+      li.append(a); list.append(li);
+    }
+    count.textContent = items.length === 1 ? '1 post' : `${items.length} posts`;
+    status.hidden = items.length > 0;
+    if (!items.length) status.textContent = '00000000 \u2014 nothing published yet';
+  }
+
+  (async () => {
+    try {
+      const files = await listFiles();
+      const items = await Promise.all(files.map(readInfo));
+      items.sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.title.localeCompare(b.title));
+      render(items);
+    } catch (e) {
+      count.textContent = '';
+      status.textContent = 'could not load the list right now \u2014 try again in a minute';
+    }
+  })();
+})();
+</script>
+</body>
+</html>
