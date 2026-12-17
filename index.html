@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>0xmu</title>
+<style>
+  :root{ --red:#f0f0f0; --red-dim:#555; --bg:#0a0a0a; }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  body{
+    font-family:"Courier New",monospace;
+    background:var(--bg); color:var(--red);
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    overflow-x:hidden; position:relative;
+  }
+  /* خلفية أرقام 0 و 1 المتحركة */
+  #bin{ position:fixed; inset:0; z-index:0; display:block; pointer-events:none; }
+  .card{ position:relative; z-index:1; text-align:center; padding:40px;
+    border:1px solid var(--red-dim); border-radius:14px;
+    background:rgba(10,10,10,.75); box-shadow:0 0 40px rgba(255,255,255,.12);
+    max-width:520px; width:90%; }
+  h1{ font-size:42px; letter-spacing:4px; text-shadow:0 0 14px rgba(255,255,255,.5); }
+  .sub{ color:#c9c9c9; margin-top:10px; font-size:16px; }
+  .bio{ color:#c9c9c9; margin:22px 0; line-height:2; font-size:15px; direction:ltr; }
+  .links{ display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  a.btn{ color:var(--red); text-decoration:none; border:1px solid var(--red-dim);
+    padding:10px 20px; border-radius:8px; transition:.2s; font-size:15px; }
+  a.btn:hover{ background:var(--red); color:#0a0a0a; box-shadow:0 0 18px rgba(255,255,255,.6); }
+  .tag{ margin-top:26px; color:var(--red-dim); font-size:13px; letter-spacing:2px; }
+</style>
+</head>
+<body>
+<canvas id="bin"></canvas>
+
+<div class="card">
+  <h1>0xmu</h1>
+  <p class="bio">
+    Vulnerability Research | Web Exploitation Expert | Source Code Review |
+    Exploit Developer | CWES &amp; CWEE Certified
+  </p>
+
+  <div class="links">
+    <a class="btn" href="https://github.com/0xmuh" target="_blank">GitHub</a>
+    <a class="btn" href="https://x.com/0x__mu" target="_blank">Twitter / X</a>
+    <a class="btn" href="https://www.linkedin.com/in/muhannad-alharbi-22a483387/" target="_blank">LinkedIn</a>
+  </div>
+
+  <div class="tag">&gt; access granted _</div>
+</div>
+
+<script>
+  // مطر الأرقام المتحرك (Matrix)
+  const c = document.getElementById('bin');
+  const ctx = c.getContext('2d');
+  let cols, drops, fs = 16;
+
+  function init(){
+    c.width = innerWidth; c.height = innerHeight;
+    cols = Math.floor(c.width / fs);
+    drops = Array(cols).fill(0).map(() => Math.random() * c.height / fs);
+  }
+  init();
+  addEventListener('resize', init);
+
+  function draw(){
+    // طبقة سوداء شفافة تترك أثر خلف الأرقام
+    ctx.fillStyle = 'rgba(10,10,10,0.08)';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.font = fs + 'px monospace';
+    for (let i = 0; i < cols; i++){
+      const txt = Math.random() < 0.5 ? '0' : '1';
+      const x = i * fs, y = drops[i] * fs;
+      // الحرف الأمامي ألمع
+      ctx.fillStyle = Math.random() < 0.08 ? '#ffffff' : '#4a4a4a';
+      ctx.fillText(txt, x, y);
+      if (y > c.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i] += 0.5;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+</script>
+</body>
+</html>
