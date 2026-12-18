@@ -7,4 +7,4 @@ cover-style: photo
 cover-fit: full
 ---
 
-.
+SOON.
