@@ -12,6 +12,8 @@ cover-fit: full
 :::en
 I recently passed CWEE, and I wanted to share how it went.
  
+<img src="img/CWEE.png" alt="CWEE certificate" style="filter:none">
+ 
 CWEE came right after CWES for me. What drew me to it was the content. It's one of the most respected certifications in web exploitation, and the material really lives up to that.
  
 I gave the course about a month and a half. Once I was done, I didn't rush into the exam. I kept practising on hard web challenges across different platforms, and that made a real difference, because every platform makes you think a little differently.
@@ -27,6 +29,8 @@ Good luck, and if you have any questions, feel free to reach out.
  
 :::ar
 الحمدلله اجتزت شهادة CWEE، وحبيت أشارككم تجربتي معها.
+ 
+<img src="img/CWEE.png" alt="CWEE certificate" style="filter:none">
  
 أخذت CWEE بعد CWES، واللي شدني لها محتواها. تعتبر من أقوى الشهادات في الويب اكسبلويتيشن، والمحتوى فعلًا قد اسمه.
  
