@@ -159,16 +159,16 @@
       ctx.clearRect(0, 0, W, H); ctx.font = '12px monospace';
       rows.forEach((r, j) => {
         const y = j * LH - off, near = Math.max(0, 1 - Math.abs(y - scan) / 80);
-        ctx.fillStyle = `rgba(170,170,170,${0.06 + 0.4 * near * near})`;
+        ctx.fillStyle = `rgba(185,185,185,${0.10 + 0.55 * near * near})`;
         r.forEach((s, i) => ctx.fillText(s, 10 + i * COLW, y));
       });
       if (!reduce.matches) {
         const g = ctx.createLinearGradient(0, scan - 2, 0, scan + 2);
-        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.2)'); g.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = g; ctx.fillRect(0, scan - 2, W, 4);
       }
       const m = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.6);
-      m.addColorStop(0, 'rgba(10,10,10,0.75)'); m.addColorStop(1, 'rgba(10,10,10,0)');
+      m.addColorStop(0, 'rgba(10,10,10,0.65)'); m.addColorStop(1, 'rgba(10,10,10,0)');
       ctx.fillStyle = m; ctx.fillRect(0, 0, W, H);
     }
     function size() {
@@ -180,8 +180,8 @@
     function loop(now) {
       if (now - last > 33 && !document.hidden) {               // about 30 frames a second is plenty for slow motion
         last = now;
-        off += 0.18; if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
-        scan += 1.3; if (scan > H + 100) scan = -100;
+        off += 0.3; if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
+        scan += 2; if (scan > H + 100) scan = -100;
         draw();
       }
       requestAnimationFrame(loop);
