@@ -17,7 +17,10 @@
   // prepares the page (runs automatically; view.html calls it after loading the Markdown)
   window.ResearchPage = function prepare() {
     setupLang();
-    if (/^(on|true|yes)$/i.test(document.querySelector('meta[name="rain"]')?.content || '')) startRain(); else staticRain();
+    { const bg = (document.querySelector('meta[name="bg"]')?.content || '').toLowerCase();
+      if (/^(on|true|yes)$/i.test(document.querySelector('meta[name="rain"]')?.content || '')) startRain();
+      else if (!bg || bg === 'scan') startScan();      // default: same as the homepage, but slower and fainter
+      else staticRain(); }
     const h1 = document.querySelector('.post-head h1'); if (h1) decode(h1);
     // date from the <meta name="date"> tag
     const meta = n => document.querySelector(`meta[name="${n}"]`)?.content || '';
@@ -144,8 +147,51 @@
 
   if (!document.body.dataset.manual) addEventListener('DOMContentLoaded', () => window.ResearchPage());
 
+  // gentle scan background (default on research pages): rows of bytes drifting up very slowly,
+  // a soft scan line moving down, and a darker middle so the text stays easy to read
+  function startScan() {
+    const c = document.getElementById('bin');
+    if (!c || c.dataset.on) return; c.dataset.on = 'scan';
+    const ctx = c.getContext('2d'), LH = 20, COLW = 80;
+    let rows = [], off = 0, scan = -100, W = 0, H = 0;
+    const byteRow = () => Array.from({ length: Math.ceil(W / COLW) + 1 }, () => Array.from({ length: 8 }, rnd01).join(''));
+    function draw() {
+      ctx.clearRect(0, 0, W, H); ctx.font = '12px monospace';
+      rows.forEach((r, j) => {
+        const y = j * LH - off, near = Math.max(0, 1 - Math.abs(y - scan) / 80);
+        ctx.fillStyle = `rgba(170,170,170,${0.06 + 0.4 * near * near})`;
+        r.forEach((s, i) => ctx.fillText(s, 10 + i * COLW, y));
+      });
+      if (!reduce.matches) {
+        const g = ctx.createLinearGradient(0, scan - 2, 0, scan + 2);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, scan - 2, W, 4);
+      }
+      const m = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.6);
+      m.addColorStop(0, 'rgba(10,10,10,0.75)'); m.addColorStop(1, 'rgba(10,10,10,0)');
+      ctx.fillStyle = m; ctx.fillRect(0, 0, W, H);
+    }
+    function size() {
+      const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+      c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rows = Array.from({ length: Math.ceil(H / LH) + 2 }, byteRow); draw();
+    }
+    let last = 0;
+    function loop(now) {
+      if (now - last > 33 && !document.hidden) {               // about 30 frames a second is plenty for slow motion
+        last = now;
+        off += 0.18; if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
+        scan += 1.3; if (scan > H + 100) scan = -100;
+        draw();
+      }
+      requestAnimationFrame(loop);
+    }
+    size(); addEventListener('resize', size);
+    if (!reduce.matches) requestAnimationFrame(loop);
+  }
+
   // still 0/1 background on research pages. Pick a style with  bg: <name>  at the top of a post:
-  //   edges (default) | rain | depth | stars | grid | dump
+  //   (default is the moving scan)  edges | rain | depth | stars | grid | dump  for a still background
   function staticRain() {
     const c = document.getElementById('bin');
     if (!c || c.dataset.on) return; c.dataset.on = 'static';
