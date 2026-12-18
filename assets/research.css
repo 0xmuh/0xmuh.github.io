@@ -60,12 +60,27 @@ article { border: 1px solid var(--line); border-radius: 14px; background: var(--
 
 /* ==========  Cover image (cover: img/name.png)  ========== */
 .cover { margin: -34px -32px 28px; border-radius: 14px 14px 0 0; overflow: hidden; border-bottom: 1px solid var(--line); background: #000; }
+.cover.full img { object-fit: contain; height: auto; max-height: 560px; width: auto; max-width: 100%; margin: 0 auto; }
 .cover canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
 .cover img { display: block; width: 100%; max-height: 520px; object-fit: cover; animation: cover-in 1.2s ease-out; }
 body.sides .cover { border-color: #1f5a49; }
 @keyframes cover-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: scale(1); } }
 @media (max-width: 480px) { .cover { margin: -24px -18px 22px; } }
 @media (prefers-reduced-motion: reduce) { .cover img { animation: none; } }
+
+/* words over the cover */
+.cover { position: relative; }
+.cover-ov { position: absolute; inset: 0; pointer-events: none; font-family: "Courier New", monospace; font-weight: 700; color: #f5f5f5;
+  text-shadow: 0 0 6px #000, 0 0 12px #000; }
+.cover-ov .h { color: #ff2a2a; margin-top: .9em; }
+.cover-ov .h:first-child { margin-top: 0; }
+.cv-title { position: absolute; top: 3%; left: 50%; transform: translateX(-50%); text-align: center; color: #ff2a2a; font-size: clamp(14px, 2.6vw, 26px); letter-spacing: 3px;
+  background: rgba(0,0,0,.82); padding: 4px 14px; border: 1px solid #ff2a2a; white-space: nowrap; }
+.cv-title .h { margin: 0; }
+.cv-left, .cv-right { position: absolute; top: 20%; font-size: clamp(9px, 1.25vw, 13px); line-height: 1.75; white-space: nowrap; }
+.cv-left { left: 4%; }
+.cv-right { right: 4%; text-align: right; }
+@media (max-width: 640px) { .cv-left, .cv-right { display: none; } }
 
 /* ==========  Side code columns (turn on per post with  sides: on)  ========== */
 body.sides { background:
