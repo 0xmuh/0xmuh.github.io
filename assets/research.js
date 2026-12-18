@@ -17,7 +17,7 @@
   // prepares the page (runs automatically; view.html calls it after loading the Markdown)
   window.ResearchPage = function prepare() {
     setupLang();
-    if (/^(on|true|yes)$/i.test(document.querySelector('meta[name="rain"]')?.content || '')) startRain();
+    if (/^(on|true|yes)$/i.test(document.querySelector('meta[name="rain"]')?.content || '')) startRain(); else staticRain();
     const h1 = document.querySelector('.post-head h1'); if (h1) decode(h1);
     // date from the <meta name="date"> tag
     const meta = n => document.querySelector(`meta[name="${n}"]`)?.content || '';
@@ -143,6 +143,31 @@
   }
 
   if (!document.body.dataset.manual) addEventListener('DOMContentLoaded', () => window.ResearchPage());
+
+  // still 0/1 background (default on research pages): looks like the rain, frozen and faint, so the page isn't plain
+  function staticRain() {
+    const c = document.getElementById('bin');
+    if (!c || c.dataset.on) return; c.dataset.on = 'static';
+    const ctx = c.getContext('2d'), fs = 16;
+    function draw() {
+      c.width = innerWidth; c.height = innerHeight;
+      ctx.clearRect(0, 0, c.width, c.height); ctx.font = fs + 'px monospace';
+      const cols = Math.ceil(c.width / fs), rows = Math.ceil(c.height / fs);
+      for (let i = 0; i < cols; i++) {
+        let y = -Math.floor(Math.random() * rows);
+        while (y < rows) {                                  // a few frozen trails per column, brighter at the head
+          const len = 4 + Math.floor(Math.random() * 14);
+          for (let k = 0; k < len; k++) {
+            const a = 0.05 + 0.25 * (k / len);
+            ctx.fillStyle = k === len - 1 && Math.random() < 0.3 ? 'rgba(255,255,255,0.45)' : `rgba(150,150,150,${a})`;
+            ctx.fillText(rnd01(), i * fs, (y + k) * fs);
+          }
+          y += len + 4 + Math.floor(Math.random() * rows * 0.6);
+        }
+      }
+    }
+    draw(); addEventListener('resize', draw);
+  }
 
   // binary rain: off on research pages, unless the post asks for it with  rain: on
   function startRain() {
