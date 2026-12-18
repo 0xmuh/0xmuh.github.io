@@ -146,9 +146,9 @@
     if (reduce.matches) { scan = -1000; drawBg(); }      // reduced motion: one still frame, no scan line
   }
   function stepRain() {
-    off += 0.35;                                          // rows drift up slowly
+    off += 0.15;                                          // rows drift up slowly
     if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
-    scan += 2.5; if (scan > BH + 100) scan = -100;        // the scan line moves down and starts again
+    scan += 1.1; if (scan > BH + 100) scan = -100;        // the scan line moves down and starts again
     drawBg();
   }
 
