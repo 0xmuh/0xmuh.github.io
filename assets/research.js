@@ -157,15 +157,24 @@
     const byteRow = () => Array.from({ length: Math.ceil(W / COLW) + 1 }, () => Array.from({ length: 8 }, rnd01).join(''));
     function draw() {
       ctx.clearRect(0, 0, W, H); ctx.font = '12px monospace';
+      const R = document.querySelector('.page')?.getBoundingClientRect();   // the scan line hides behind the research box
       rows.forEach((r, j) => {
         const y = j * LH - off, near = Math.max(0, 1 - Math.abs(y - scan) / 80);
-        ctx.fillStyle = `rgba(200,200,200,${0.17 + 0.75 * near * near})`;
-        r.forEach((s, i) => ctx.fillText(s, 10 + i * COLW, y));
+        r.forEach((s, i) => {
+          const x = 10 + i * COLW, under = R && x + 60 > R.left && x < R.right && y > R.top && y - 12 < R.bottom;
+          const n = under ? 0 : near;
+          ctx.fillStyle = `rgba(200,200,200,${0.17 + 0.75 * n * n})`;
+          ctx.fillText(s, x, y);
+        });
       });
       if (!reduce.matches) {
         const g = ctx.createLinearGradient(0, scan - 2, 0, scan + 2);
         g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = g; ctx.fillRect(0, scan - 2, W, 4);
+        ctx.fillStyle = g;
+        if (R && scan + 2 > R.top && scan - 2 < R.bottom) {               // skip the part over the box
+          ctx.fillRect(0, scan - 2, Math.max(0, R.left), 4);
+          ctx.fillRect(R.right, scan - 2, Math.max(0, W - R.right), 4);
+        } else ctx.fillRect(0, scan - 2, W, 4);
       }
       const m = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.6);
       m.addColorStop(0, 'rgba(10,10,10,0.5)'); m.addColorStop(1, 'rgba(10,10,10,0)');
