@@ -16,6 +16,7 @@
 
   // prepares the page (runs automatically; view.html calls it after loading the Markdown)
   window.ResearchPage = function prepare() {
+    setupLang();
     const h1 = document.querySelector('.post-head h1'); if (h1) decode(h1);
     // date from the <meta name="date"> tag
     const meta = n => document.querySelector(`meta[name="${n}"]`)?.content || '';
@@ -35,7 +36,7 @@
       } else {
         const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
         fig.appendChild(cv); art.prepend(fig);
-        window.binaryImage(cv, cover, { cell: 7, palette: /^(bwr|white-red)$/i.test(meta('cover-colors')) ? 'bwr' : '', position: meta('cover-position'), fit: meta('cover-fit') });
+        window.binaryImage(cv, cover, { cell: 7, palette: /^(bwr|white-red)$/i.test(meta('cover-colors')) ? 'bwr' : '', position: meta('cover-position'), fit: meta('cover-fit'), chars: meta('cover-chars') });
       }
       if (!fig.isConnected) art.prepend(fig);
       buildOverlay(fig);
@@ -57,6 +58,42 @@
       box.appendChild(b);
     });
   };
+  // EN | AR switch — shows only when the post has both languages
+  function setupLang() {
+    const blocks = [...document.querySelectorAll('.prose [data-lang]')];
+    const h1 = document.querySelector('.post-head h1');
+    const metaAr = document.querySelector('meta[name="title-ar"]')?.content;
+    if (h1 && metaAr && !h1.dataset.titleAr) { h1.dataset.titleAr = metaAr; h1.dataset.titleEn = h1.textContent.trim(); }
+    const langs = new Set(blocks.map(b => b.dataset.lang));
+    if (!(langs.has('en') && langs.has('ar'))) return;
+    const KEY = 'research-lang';
+    const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
+    const fromUrl = new URLSearchParams(location.search).get('lang');
+    let lang = ['en', 'ar'].includes(fromUrl) ? fromUrl : saved || (/^ar/i.test(navigator.language) ? 'ar' : 'en');
+    const sw = document.createElement('div'); sw.className = 'lang-switch'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Language');
+    const btns = ['en', 'ar'].map(l => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = l.toUpperCase(); b.lang = l;
+      b.onclick = () => { apply(l, true); try { localStorage.setItem(KEY, l); } catch {} };
+      sw.appendChild(b); return b;
+    });
+    const bar = document.querySelector('.topbar');
+    if (bar) bar.insertBefore(sw, bar.lastElementChild);
+    function apply(l, animate) {
+      lang = l;
+      blocks.forEach(b => (b.hidden = b.dataset.lang !== l));
+      btns.forEach(b => b.setAttribute('aria-pressed', String(b.lang === l)));
+      document.querySelector('.post-head')?.setAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
+      if (h1 && h1.dataset.titleAr) {
+        const tt = l === 'ar' ? h1.dataset.titleAr : h1.dataset.titleEn;
+        h1.textContent = tt; document.title = tt;
+        if (animate) decode(h1, 15);
+      }
+      const prose = document.querySelector('.prose'), readEl = document.querySelector('[data-read]');
+      if (prose && readEl) readEl.textContent = Math.max(1, Math.round(prose.innerText.split(/\s+/).length / 200)) + ' min read';
+    }
+    apply(lang, false);
+  }
+
   // words written over the cover:  cover-title, cover-left, cover-right  (lines split with |, lines starting with // are red)
   function buildOverlay(fig) {
     const meta = n => document.querySelector(`meta[name="${n}"]`)?.content || '';
