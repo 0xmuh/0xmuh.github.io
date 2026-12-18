@@ -31,12 +31,14 @@
       if (/^photo$/i.test(meta('cover-style')) || !window.binaryImage) {
         const img = document.createElement('img'); img.src = cover; img.alt = ''; img.decoding = 'async';
         img.onerror = () => fig.remove(); fig.appendChild(img);
+        if (/^full$/i.test(meta('cover-fit'))) fig.classList.add('full');   // show the whole picture, nothing cut off
       } else {
         const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
         fig.appendChild(cv); art.prepend(fig);
         window.binaryImage(cv, cover, { cell: 7, palette: /^(bwr|white-red)$/i.test(meta('cover-colors')) ? 'bwr' : '', position: meta('cover-position'), fit: meta('cover-fit') });
       }
       if (!fig.isConnected) art.prepend(fig);
+      buildOverlay(fig);
     }
     // side code columns — on when the post has  sides: on  (Markdown) or <meta name="sides" content="on"> (HTML)
     if (/^(on|true|yes)$/i.test(meta('sides'))) buildSides();
@@ -55,6 +57,27 @@
       box.appendChild(b);
     });
   };
+  // words written over the cover:  cover-title, cover-left, cover-right  (lines split with |, lines starting with // are red)
+  function buildOverlay(fig) {
+    const meta = n => document.querySelector(`meta[name="${n}"]`)?.content || '';
+    const title = meta('cover-title'), left = meta('cover-left'), right = meta('cover-right');
+    if (!title && !left && !right) return;
+    const ov = document.createElement('div'); ov.className = 'cover-ov'; ov.setAttribute('aria-hidden', 'true');
+    const lines = [];
+    const add = (box, text) => text.split('|').map(s => s.trim()).filter(Boolean).forEach(s => {
+      const d = document.createElement('div'); d.textContent = s;
+      if (s.startsWith('//')) d.className = 'h';
+      box.appendChild(d); lines.push(d);
+    });
+    if (title) { const t = document.createElement('div'); t.className = 'cv-title'; add(t, title); ov.appendChild(t); }
+    const l = document.createElement('div'); l.className = 'cv-left'; add(l, left); ov.appendChild(l);
+    const r = document.createElement('div'); r.className = 'cv-right'; add(r, right); ov.appendChild(r);
+    fig.appendChild(ov);
+    // each line decodes from 0/1, then a random line re-scrambles every couple of seconds
+    lines.forEach((d, i) => setTimeout(() => decode(d, 18), 300 + i * 120));
+    if (!reduce.matches) setInterval(() => { if (!document.hidden) decode(lines[(Math.random() * lines.length) | 0], 22); }, 1800);
+  }
+
   // text for the side columns: a ```side block if the post has one, otherwise the post's code blocks
   function buildSides() {
     if (document.querySelector('.side')) return;
