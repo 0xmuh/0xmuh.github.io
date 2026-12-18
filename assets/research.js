@@ -23,6 +23,23 @@
     if (dateEl && !dateEl.textContent) dateEl.textContent = meta('date');
     const prose = document.querySelector('.prose');
     if (readEl && prose) readEl.textContent = Math.max(1, Math.round(prose.innerText.split(/\s+/).length / 200)) + ' min read';
+    // cover image — cover: img/name.png  (Markdown) or <meta name="cover" content="img/name.png"> (HTML)
+    const cover = meta('cover');
+    const art = document.querySelector('article');
+    if (cover && art && !document.querySelector('.cover')) {
+      const fig = document.createElement('figure'); fig.className = 'cover';
+      if (/^photo$/i.test(meta('cover-style')) || !window.binaryImage) {
+        const img = document.createElement('img'); img.src = cover; img.alt = ''; img.decoding = 'async';
+        img.onerror = () => fig.remove(); fig.appendChild(img);
+      } else {
+        const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
+        fig.appendChild(cv); art.prepend(fig);
+        window.binaryImage(cv, cover, { cell: 7, palette: /^(bwr|white-red)$/i.test(meta('cover-colors')) ? 'bwr' : '', position: meta('cover-position'), fit: meta('cover-fit') });
+      }
+      if (!fig.isConnected) art.prepend(fig);
+    }
+    // side code columns — on when the post has  sides: on  (Markdown) or <meta name="sides" content="on"> (HTML)
+    if (/^(on|true|yes)$/i.test(meta('sides'))) buildSides();
     // code highlighting
     if (window.hljs) document.querySelectorAll('.prose pre code').forEach(c => { try { hljs.highlightElement(c); } catch {} });
     // copy button
@@ -38,6 +55,32 @@
       box.appendChild(b);
     });
   };
+  // text for the side columns: a ```side block if the post has one, otherwise the post's code blocks
+  function buildSides() {
+    if (document.querySelector('.side')) return;
+    let src = '';
+    const custom = document.querySelector('.prose pre code.language-side, #side-code');
+    if (custom) { src = custom.textContent; (custom.closest('pre') || custom).remove(); }
+    else src = [...document.querySelectorAll('.prose pre code')].map(c => c.textContent).join('\n\n');
+    if (!src.trim()) src = document.querySelector('.prose')?.innerText || '';
+    src = src.trim(); if (!src) return;
+    while (src.length < 2500) src += '\n\n' + src;          // long enough to fill the screen
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // red for links and for attribute values ( ="..."  or  =\"...\" ), white for the rest (JSON keys stay white)
+    const html = esc(src)
+      .replace(/https?:\/\/[^\s"'\\]+/g, m => `\u0000${m}\u0001`)
+      .replace(/=(\\?")([^"\\\u0000]*)(\\?")/g, (m, a, v, b) => `=${a}\u0000${v}\u0001${b}`)
+      .replace(/\u0000/g, '<span class="r">').replace(/\u0001/g, '</span>');
+    document.body.classList.add('sides');
+    ['side-left', 'side-right'].forEach((cls, i) => {
+      const box = document.createElement('div'); box.className = 'side ' + cls; box.setAttribute('aria-hidden', 'true');
+      const pre = document.createElement('pre');
+      pre.innerHTML = html + '\n\n' + html;                   // doubled for a seamless loop
+      pre.style.setProperty('--dur', Math.round(src.length / 25) + (i ? 15 : 0) + 's');
+      box.appendChild(pre); document.body.appendChild(box);
+    });
+  }
+
   if (!document.body.dataset.manual) addEventListener('DOMContentLoaded', () => window.ResearchPage());
 
   // binary rain
@@ -46,11 +89,13 @@
   function init() {
     c.width = innerWidth; c.height = innerHeight; cols = Math.floor(c.width / fs);
     drops = Array(cols).fill(0).map(() => Math.random() * c.height / fs);
-    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.clearRect(0, 0, c.width, c.height);
   }
   function step() {
     if (!reduce.matches) {
-      ctx.fillStyle = 'rgba(10,10,10,0.08)'; ctx.fillRect(0, 0, c.width, c.height); ctx.font = fs + 'px monospace';
+      // fade old digits out (transparent, so the page background shows through)
+      ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.globalCompositeOperation = 'source-over'; ctx.font = fs + 'px monospace';
       for (let i = 0; i < cols; i++) {
         const y = drops[i] * fs;
         ctx.fillStyle = Math.random() < 0.08 ? '#ffffff' : '#4a4a4a'; ctx.fillText(rnd01(), i * fs, y);
