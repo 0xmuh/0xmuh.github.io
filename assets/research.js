@@ -69,7 +69,7 @@
     const KEY = 'research-lang';
     const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
     const fromUrl = new URLSearchParams(location.search).get('lang');
-    let lang = ['en', 'ar'].includes(fromUrl) ? fromUrl : saved || (/^ar/i.test(navigator.language) ? 'ar' : 'en');
+    let lang = ['en', 'ar'].includes(fromUrl) ? fromUrl : (saved === 'ar' ? 'ar' : 'en');   // English by default
     const sw = document.createElement('div'); sw.className = 'lang-switch'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Language');
     const btns = ['en', 'ar'].map(l => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = l.toUpperCase(); b.lang = l;
