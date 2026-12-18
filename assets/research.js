@@ -148,34 +148,20 @@
   if (!document.body.dataset.manual) addEventListener('DOMContentLoaded', () => window.ResearchPage());
 
   // gentle scan background (default on research pages): rows of bytes drifting up very slowly,
-  // a soft scan line moving down, and a darker middle so the text stays easy to read
+  // and a darker middle so the text stays easy to read
   function startScan() {
     const c = document.getElementById('bin');
     if (!c || c.dataset.on) return; c.dataset.on = 'scan';
     const ctx = c.getContext('2d'), LH = 20, COLW = 80;
-    let rows = [], off = 0, scan = -100, W = 0, H = 0;
+    let rows = [], off = 0, W = 0, H = 0;
     const byteRow = () => Array.from({ length: Math.ceil(W / COLW) + 1 }, () => Array.from({ length: 8 }, rnd01).join(''));
     function draw() {
       ctx.clearRect(0, 0, W, H); ctx.font = '12px monospace';
-      const R = document.querySelector('.page')?.getBoundingClientRect();   // the scan line hides behind the research box
       rows.forEach((r, j) => {
-        const y = j * LH - off, near = Math.max(0, 1 - Math.abs(y - scan) / 80);
-        r.forEach((s, i) => {
-          const x = 10 + i * COLW, under = R && x + 60 > R.left && x < R.right && y > R.top && y - 12 < R.bottom;
-          const n = under ? 0 : near;
-          ctx.fillStyle = `rgba(200,200,200,${0.17 + 0.75 * n * n})`;
-          ctx.fillText(s, x, y);
-        });
+        const y = j * LH - off;
+        ctx.fillStyle = 'rgba(200,200,200,0.2)';
+        r.forEach((s, i) => ctx.fillText(s, 10 + i * COLW, y));
       });
-      if (!reduce.matches) {
-        const g = ctx.createLinearGradient(0, scan - 2, 0, scan + 2);
-        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = g;
-        if (R && scan + 2 > R.top && scan - 2 < R.bottom) {               // skip the part over the box
-          ctx.fillRect(0, scan - 2, Math.max(0, R.left), 4);
-          ctx.fillRect(R.right, scan - 2, Math.max(0, W - R.right), 4);
-        } else ctx.fillRect(0, scan - 2, W, 4);
-      }
       const m = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.6);
       m.addColorStop(0, 'rgba(10,10,10,0.5)'); m.addColorStop(1, 'rgba(10,10,10,0)');
       ctx.fillStyle = m; ctx.fillRect(0, 0, W, H);
@@ -190,7 +176,6 @@
       if (now - last > 33 && !document.hidden) {               // about 30 frames a second is plenty for slow motion
         const k = last ? Math.min(3, (now - last) / 33) : 1; last = now;
         off += 0.6 * k; if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
-        scan += 3.5 * k; if (scan > H + 100) scan = -100;
         draw();
       }
       requestAnimationFrame(loop);
