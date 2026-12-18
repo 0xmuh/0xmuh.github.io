@@ -124,3 +124,8 @@ body.sides .prose pre { background: rgba(0, 0, 0, .5); border-color: #1f5a49; }
 
 /* cover height */
 .cover img, .cover.full img { max-height: 420px; }
+
+/* article text: Inter for English (easy to read), Courier New stays for titles, code and commands */
+.prose { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 17.5px; line-height: 1.8; }
+.prose :not(pre) > code, .prose pre, .prose pre code { font-family: "Courier New", monospace; }
+.prose [data-lang="ar"] { font-family: "IBM Plex Sans Arabic", Tahoma, sans-serif; }
