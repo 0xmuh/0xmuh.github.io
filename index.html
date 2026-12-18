@@ -22,7 +22,7 @@
   .card{ position:relative; z-index:1; text-align:center; padding:36px 32px;
     border:1px solid var(--dim); border-radius:14px;
     background:rgba(10,10,10,.8); box-shadow:0 0 40px rgba(255,255,255,.12);
-    max-width:640px; width:92%; display:flex; flex-direction:column; align-items:center; }
+    max-width:800px; width:92%; display:flex; flex-direction:column; align-items:center; }
   .face-wrap{ width:100%; display:flex; justify-content:center; margin-bottom:14px; }
   #face{ display:block; max-width:100%; height:auto; cursor:crosshair; }
   .hint{ color:var(--dim); font-size:12px; letter-spacing:2px; direction:ltr; margin-bottom:18px; height:40px; display:flex; align-items:center; justify-content:center; transition:color .2s; }
@@ -129,12 +129,12 @@
     ctx.font = '12px monospace';
     rows.forEach((r, j) => {
       const y = j * LH - off, near = Math.max(0, 1 - Math.abs(y - scan) / 70);
-      ctx.fillStyle = `rgba(170,170,170,${0.08 + 0.7 * near * near})`;
+      ctx.fillStyle = `rgba(200,200,200,${0.17 + 0.75 * near * near})`;
       r.forEach((s, i) => ctx.fillText(s, 10 + i * COLW, y));
     });
     if (!reduce.matches) {
       const g = ctx.createLinearGradient(0, scan - 2, 0, scan + 2);
-      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.25)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g; ctx.fillRect(0, scan - 2, BW, 4);
     }
   }
@@ -145,12 +145,15 @@
     rows = Array.from({ length: Math.ceil(BH / LH) + 2 }, byteRow);
     if (reduce.matches) { scan = -1000; drawBg(); }      // reduced motion: one still frame, no scan line
   }
-  function stepRain() {
-    off += 0.15;                                          // rows drift up slowly
+  let lastStep = 0;
+  function stepRain() {                                   // same speed as the research pages, on any screen refresh rate
+    const now = performance.now(), k = lastStep ? Math.min(3, (now - lastStep) / 33) : 1; lastStep = now;
+    off += 0.6 * k;
     if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
-    scan += 1.1; if (scan > BH + 100) scan = -100;        // the scan line moves down and starts again
+    scan += 3.5 * k; if (scan > BH + 100) scan = -100;
     drawBg();
   }
+
 
   /* ---------- the face ---------- */
   const W = FACE.w, H = FACE.h, S = FACE.s;
