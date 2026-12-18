@@ -119,30 +119,37 @@
   // re-scramble the name every few seconds
   setInterval(() => { if (!document.hidden) decode(document.getElementById('name'), 25); }, 9000);
 
-  /* ---------- binary rain ---------- */
+  /* ---------- background: rows of binary bytes drifting up, with a bright scan line moving down ---------- */
   const c = document.getElementById('bin'), ctx = c.getContext('2d');
-  let cols, drops, fs = 16;
-  function initRain() {
-    c.width = innerWidth; c.height = innerHeight;
-    cols = Math.floor(c.width / fs);
-    drops = Array(cols).fill(0).map(() => Math.random() * c.height / fs);
-    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, c.width, c.height);
-    if (reduce.matches) {
-      ctx.font = fs + 'px monospace'; ctx.fillStyle = '#222';
-      for (let i = 0; i < cols; i++) for (let y = fs; y < c.height; y += fs) ctx.fillText(rnd01(), i * fs, y);
+  const LH = 20, COLW = 80;
+  let rows = [], off = 0, scan = -100, BW = 0, BH = 0;
+  const byteRow = () => Array.from({ length: Math.ceil(BW / COLW) + 1 }, () => Array.from({ length: 8 }, rnd01).join(''));
+  function drawBg() {
+    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, BW, BH);
+    ctx.font = '12px monospace';
+    rows.forEach((r, j) => {
+      const y = j * LH - off, near = Math.max(0, 1 - Math.abs(y - scan) / 70);
+      ctx.fillStyle = `rgba(170,170,170,${0.08 + 0.7 * near * near})`;
+      r.forEach((s, i) => ctx.fillText(s, 10 + i * COLW, y));
+    });
+    if (!reduce.matches) {
+      const g = ctx.createLinearGradient(0, scan - 2, 0, scan + 2);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.25)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, scan - 2, BW, 4);
     }
   }
+  function initRain() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    BW = innerWidth; BH = innerHeight;
+    c.width = BW * dpr; c.height = BH * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rows = Array.from({ length: Math.ceil(BH / LH) + 2 }, byteRow);
+    if (reduce.matches) { scan = -1000; drawBg(); }      // reduced motion: one still frame, no scan line
+  }
   function stepRain() {
-    ctx.fillStyle = 'rgba(10,10,10,0.08)';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.font = fs + 'px monospace';
-    for (let i = 0; i < cols; i++) {
-      const x = i * fs, y = drops[i] * fs;
-      ctx.fillStyle = Math.random() < 0.08 ? '#ffffff' : '#4a4a4a';
-      ctx.fillText(rnd01(), x, y);
-      if (y > c.height && Math.random() > 0.975) drops[i] = 0;
-      drops[i] += 0.5;
-    }
+    off += 0.35;                                          // rows drift up slowly
+    if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
+    scan += 2.5; if (scan > BH + 100) scan = -100;        // the scan line moves down and starts again
+    drawBg();
   }
 
   /* ---------- the face ---------- */
