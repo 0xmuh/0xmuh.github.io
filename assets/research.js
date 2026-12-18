@@ -179,9 +179,9 @@
     let last = 0;
     function loop(now) {
       if (now - last > 33 && !document.hidden) {               // about 30 frames a second is plenty for slow motion
-        last = now;
-        off += 0.6; if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
-        scan += 3.5; if (scan > H + 100) scan = -100;
+        const k = last ? Math.min(3, (now - last) / 33) : 1; last = now;
+        off += 0.6 * k; if (off >= LH) { off -= LH; rows.shift(); rows.push(byteRow()); }
+        scan += 3.5 * k; if (scan > H + 100) scan = -100;
         draw();
       }
       requestAnimationFrame(loop);
