@@ -37,7 +37,8 @@
   try {
     const res = await fetch(encodeURIComponent(file), { cache: 'no-cache' });
     if (!res.ok) throw new Error(res.status);
-    let text = await res.text(), meta = {};
+    // tolerate a blank first line, a BOM and Windows line endings before the --- block
+    let text = (await res.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^\s+(?=---)/, ''), meta = {};
     const m = text.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
     if (m) {
       text = text.slice(m[0].length);
@@ -50,9 +51,11 @@
     const t = meta.title || name.replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/[-_]+/g, ' ');
     document.title = t; title.textContent = t;
     const date = meta.date || (name.match(/^\d{4}-\d{2}-\d{2}/) || [''])[0];
-    [['description', meta.description || ''], ['date', date], ['sides', meta.sides || ''], ['cover', meta.cover || ''], ['cover-style', meta['cover-style'] || ''], ['cover-colors', meta['cover-colors'] || ''], ['cover-position', meta['cover-position'] || ''], ['cover-fit', meta['cover-fit'] || '']].forEach(([n, v]) => {
+    const all = Object.assign({}, meta, { description: meta.description || '', date });
+    for (const [n, v] of Object.entries(all)) {
+      if (n === 'title') continue;
       const el = document.createElement('meta'); el.name = n; el.content = v; document.head.appendChild(el);
-    });
+    }
     body.innerHTML = marked.parse(text);
     window.ResearchPage();
   } catch (e) {
