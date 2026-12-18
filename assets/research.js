@@ -17,6 +17,7 @@
   // prepares the page (runs automatically; view.html calls it after loading the Markdown)
   window.ResearchPage = function prepare() {
     setupLang();
+    if (/^(on|true|yes)$/i.test(document.querySelector('meta[name="rain"]')?.content || '')) startRain();
     const h1 = document.querySelector('.post-head h1'); if (h1) decode(h1);
     // date from the <meta name="date"> tag
     const meta = n => document.querySelector(`meta[name="${n}"]`)?.content || '';
@@ -143,27 +144,29 @@
 
   if (!document.body.dataset.manual) addEventListener('DOMContentLoaded', () => window.ResearchPage());
 
-  // binary rain
-  const c = document.getElementById('bin'); if (!c) return;
-  const ctx = c.getContext('2d'); let cols, drops, fs = 16;
-  function init() {
-    c.width = innerWidth; c.height = innerHeight; cols = Math.floor(c.width / fs);
-    drops = Array(cols).fill(0).map(() => Math.random() * c.height / fs);
-    ctx.clearRect(0, 0, c.width, c.height);
-  }
-  function step() {
-    if (!reduce.matches) {
-      // fade old digits out (transparent, so the page background shows through)
-      ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.globalCompositeOperation = 'source-over'; ctx.font = fs + 'px monospace';
-      for (let i = 0; i < cols; i++) {
-        const y = drops[i] * fs;
-        ctx.fillStyle = Math.random() < 0.08 ? '#ffffff' : '#4a4a4a'; ctx.fillText(rnd01(), i * fs, y);
-        if (y > c.height && Math.random() > 0.975) drops[i] = 0;
-        drops[i] += 0.5;
-      }
+  // binary rain: off on research pages, unless the post asks for it with  rain: on
+  function startRain() {
+    const c = document.getElementById('bin');
+    if (!c || c.dataset.on) return; c.dataset.on = '1';
+    const ctx = c.getContext('2d'); let cols, drops, fs = 16;
+    function init() {
+      c.width = innerWidth; c.height = innerHeight; cols = Math.floor(c.width / fs);
+      drops = Array(cols).fill(0).map(() => Math.random() * c.height / fs);
+      ctx.clearRect(0, 0, c.width, c.height);
     }
-    requestAnimationFrame(step);
+    function step() {
+      if (!reduce.matches) {
+        ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.globalCompositeOperation = 'source-over'; ctx.font = fs + 'px monospace';
+        for (let i = 0; i < cols; i++) {
+          const y = drops[i] * fs;
+          ctx.fillStyle = Math.random() < 0.08 ? '#ffffff' : '#4a4a4a'; ctx.fillText(rnd01(), i * fs, y);
+          if (y > c.height && Math.random() > 0.975) drops[i] = 0;
+          drops[i] += 0.5;
+        }
+      }
+      requestAnimationFrame(step);
+    }
+    init(); addEventListener('resize', init); requestAnimationFrame(step);
   }
-  init(); addEventListener('resize', init); requestAnimationFrame(step);
 })();
