@@ -4,7 +4,7 @@ title-ar: سلاسل الـ Gadgets في .NET
 description: Soon
 description-ar: قريبًا
 date: Friday 13th
-cover: img/jason-cover.gif
+cover: img/jason.gif
 cover-style: photo
 cover-fit: full
 ---
