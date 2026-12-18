@@ -57,3 +57,33 @@ article { border: 1px solid var(--line); border-radius: 14px; background: var(--
 .foot { text-align: center; color: var(--dim); font-size: 12px; letter-spacing: 2px; direction: ltr; }
 .loading { color: var(--dim); direction: ltr; }
 @media (max-width: 480px) { article { padding: 24px 18px; } }
+
+/* ==========  Cover image (cover: img/name.png)  ========== */
+.cover { margin: -34px -32px 28px; border-radius: 14px 14px 0 0; overflow: hidden; border-bottom: 1px solid var(--line); background: #000; }
+.cover canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.cover img { display: block; width: 100%; max-height: 520px; object-fit: cover; animation: cover-in 1.2s ease-out; }
+body.sides .cover { border-color: #1f5a49; }
+@keyframes cover-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: scale(1); } }
+@media (max-width: 480px) { .cover { margin: -24px -18px 22px; } }
+@media (prefers-reduced-motion: reduce) { .cover img { animation: none; } }
+
+/* ==========  Side code columns (turn on per post with  sides: on)  ========== */
+body.sides { background:
+  radial-gradient(90vw 50vh at 50% 0%, rgba(26, 90, 73, .35), transparent 70%),
+  linear-gradient(180deg, #0a2e26 0%, #082620 50%, #061c18 100%) fixed; }
+body.sides article { background: rgba(4, 22, 18, .86); border-color: #1f5a49; box-shadow: 0 0 50px rgba(46, 204, 113, .1); }
+body.sides .prose pre { background: rgba(0, 0, 0, .5); border-color: #1f5a49; }
+.side { position: fixed; top: 0; bottom: 0; z-index: 0; width: calc((100vw - 780px) / 2 - 48px); max-width: 320px;
+  overflow: hidden; pointer-events: none; display: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
+          mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); }
+.side-left { left: 20px; }
+.side-right { right: 20px; }
+.side pre { margin: 0; font-family: "Courier New", monospace; font-size: 14px; line-height: 1.5; font-weight: 700;
+  color: #ffffff; white-space: pre-wrap; word-break: break-all; text-shadow: 0 0 5px rgba(0,0,0,.7);
+  animation: side-scroll var(--dur, 90s) linear infinite; }
+.side-right pre { animation-direction: reverse; }
+.side .r { color: #ff3a3a; }
+@keyframes side-scroll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@media (min-width: 1100px) { .side { display: block; } }
+@media (prefers-reduced-motion: reduce) { .side pre { animation: none; } }
