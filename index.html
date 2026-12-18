@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>0xmu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&family=Noto+Kufi+Arabic:wght@600;800&display=swap" rel="stylesheet">
 <style>
   :root{ --fg:#f0f0f0; --dim:#555; --bg:#0a0a0a; }
   *{ margin:0; padding:0; box-sizing:border-box; }
@@ -394,13 +397,13 @@
       }
       const body = document.createElement('div'); body.className = 'body';
       const time = document.createElement('time'); time.textContent = it.date; if (it.date) time.dateTime = it.date;
-      let lang = 'en'; try { lang = localStorage.getItem('research-lang') || (/^ar/i.test(navigator.language) ? 'ar' : 'en'); } catch {}
+      let lang = 'en'; try { lang = localStorage.getItem('research-lang') === 'ar' ? 'ar' : 'en'; } catch {}
       const ar = lang === 'ar' && it.titleAr;
       const t = document.createElement('span'); t.className = 't'; t.textContent = ar ? it.titleAr : it.title;
-      if (ar) { t.dir = 'rtl'; t.style.fontFamily = 'Tahoma, "Segoe UI", sans-serif'; }
+      if (ar) { t.dir = 'rtl'; t.style.fontFamily = '"Noto Kufi Arabic", Tahoma, sans-serif'; }
       body.append(time, t);
       const desc = ar && it.descriptionAr ? it.descriptionAr : it.description;
-      if (desc) { const d = document.createElement('span'); d.className = 'd'; d.textContent = desc; if (ar && it.descriptionAr) { d.dir = 'rtl'; d.style.fontFamily = 'Tahoma, "Segoe UI", sans-serif'; } body.append(d); }
+      if (desc) { const d = document.createElement('span'); d.className = 'd'; d.textContent = desc; if (ar && it.descriptionAr) { d.dir = 'rtl'; d.style.fontFamily = '"IBM Plex Sans Arabic", Tahoma, sans-serif'; } body.append(d); }
       a.append(body);
       li.append(a); list.append(li);
     }
