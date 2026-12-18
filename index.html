@@ -36,21 +36,25 @@
   @keyframes blink{ 50%{ opacity:0; } }
 
   /* ---------- research list ---------- */
-  .panel{ position:relative; z-index:1; width:92%; max-width:640px; border:1px solid var(--dim); border-radius:14px;
+  .panel{ position:relative; z-index:1; width:92%; max-width:960px; border:1px solid var(--dim); border-radius:14px;
     background:rgba(10,10,10,.8); padding:28px 28px 18px; direction:ltr; }
   .panel-head{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:18px; }
   .panel-head h2{ font-size:22px; letter-spacing:3px; }
   .count{ color:#8a8a8a; font-size:13px; letter-spacing:2px; }
   .post-item a:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }
-  .posts{ list-style:none; }
-  .post-item{ border-top:1px solid #222; }
-  .post-item a{ display:grid; grid-template-columns:110px 1fr; gap:6px 18px; padding:18px 4px; text-decoration:none; color:var(--fg); transition:background .15s; }
-  .post-item a:hover{ background:rgba(255,255,255,.05); }
-  .post-item time{ color:#8a8a8a; font-size:13px; padding-top:3px; }
-  .post-item .t{ font-size:17px; font-weight:700; line-height:1.5; unicode-bidi:plaintext; }
-  .post-item .d{ grid-column:2; color:#c9c9c9; font-size:14px; line-height:1.8; unicode-bidi:plaintext; }
+  .posts{ list-style:none; display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:18px; }
+  .post-item a{ display:flex; flex-direction:column; height:100%; text-decoration:none; color:var(--fg); border:1px solid #2a2a2a;
+    border-radius:12px; overflow:hidden; background:rgba(0,0,0,.55); transition:border-color .2s, box-shadow .2s, transform .2s; }
+  .post-item a:hover{ border-color:var(--fg); box-shadow:0 0 22px rgba(255,255,255,.18); transform:translateY(-3px); }
+  .post-item a:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }
+  .post-item canvas, .post-item .noimg{ display:block; width:100%; aspect-ratio:16 / 9; background:#000; border-bottom:1px solid #222; }
+  .post-item .noimg{ font-size:10px; line-height:1.2; color:#333; overflow:hidden; word-break:break-all; padding:6px; }
+  .post-item .body{ display:flex; flex-direction:column; gap:8px; padding:16px 16px 18px; }
+  .post-item time{ color:#8a8a8a; font-size:12px; letter-spacing:1px; }
+  .post-item .t{ font-size:16px; font-weight:700; line-height:1.45; unicode-bidi:plaintext; }
+  .post-item .d{ color:#c9c9c9; font-size:13px; line-height:1.7; unicode-bidi:plaintext; }
   .empty{ color:#8a8a8a; text-align:center; padding:24px 0 12px; font-size:14px; }
-  @media (max-width:560px){ .post-item a{ grid-template-columns:1fr; } .post-item .d{ grid-column:1; } .panel{ padding:22px 16px 14px; } }
+  @media (max-width:560px){ .panel{ padding:22px 16px 14px; } }
   @media (max-width:480px){ h1{ font-size:30px; letter-spacing:2px; } .card{ padding:26px 18px; } }
   @media (prefers-reduced-motion: reduce){ .cursor{ animation:none; } }
 </style>
@@ -284,6 +288,7 @@
 })();
 </script>
 
+<script src="assets/binary.js"></script>
 <!-- ======================================================================
      RESEARCH LIST
      Any .html or .md file you upload to the "research" folder shows up here
@@ -329,6 +334,11 @@
           if (k === 'title' && v) info.title = v;
           if (k === 'description') info.description = v;
           if (k === 'date' && v) info.date = v;
+          if (k === 'cover' && v) info.cover = v;
+          if (k === 'cover-style') info.coverStyle = v;
+          if (k === 'cover-colors') info.coverColors = v;
+          if (k === 'cover-position') info.coverPos = v;
+          if (k === 'cover-fit') info.coverFit = v;
         });
         else { const h = text.match(/^#\s+(.+)$/m); if (h) info.title = h[1].trim(); }
       } else {
@@ -337,6 +347,7 @@
         info.title = doc.title.trim() || doc.querySelector('h1')?.textContent.trim() || info.title;
         info.description = meta('description');
         info.date = meta('date') || info.date;
+        info.cover = meta('cover'); info.coverStyle = meta('cover-style'); info.coverColors = meta('cover-colors'); info.coverPos = meta('cover-position'); info.coverFit = meta('cover-fit');
       }
     } catch {}
     return info;
@@ -363,10 +374,27 @@
     for (const it of items) {
       const li = document.createElement('li'); li.className = 'post-item';
       const a = document.createElement('a'); a.href = it.href;
+      // cover: drawn in 0s and 1s (or as a photo with cover-style: photo)
+      if (it.cover && !/^(https?:|\/\/|javascript:|data:)/i.test(it.cover)) {
+        const src = `${CONFIG.folder}/${it.cover.replace(/^\.?\//, '')}`;
+        if (/^photo$/i.test(it.coverStyle || '') || !window.binaryImage) {
+          const im = document.createElement('img'); im.src = src; im.alt = ''; im.loading = 'lazy';
+          im.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid #222';
+          a.append(im);
+        } else {
+          const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); a.append(cv);
+          requestAnimationFrame(() => window.binaryImage(cv, src, { cell: 5, palette: /^(bwr|white-red)$/i.test(it.coverColors || '') ? 'bwr' : '', position: it.coverPos, fit: it.coverFit }));
+        }
+      } else {
+        const ph = document.createElement('div'); ph.className = 'noimg'; ph.setAttribute('aria-hidden', 'true');
+        let s = ''; for (let i = 0; i < 900; i++) s += Math.random() < .5 ? '0' : '1'; ph.textContent = s; a.append(ph);
+      }
+      const body = document.createElement('div'); body.className = 'body';
       const time = document.createElement('time'); time.textContent = it.date; if (it.date) time.dateTime = it.date;
       const t = document.createElement('span'); t.className = 't'; t.textContent = it.title;
-      a.append(time, t);
-      if (it.description) { const d = document.createElement('span'); d.className = 'd'; d.textContent = it.description; a.append(d); }
+      body.append(time, t);
+      if (it.description) { const d = document.createElement('span'); d.className = 'd'; d.textContent = it.description; body.append(d); }
+      a.append(body);
       li.append(a); list.append(li);
     }
     count.textContent = items.length === 1 ? '1 post' : `${items.length} posts`;
