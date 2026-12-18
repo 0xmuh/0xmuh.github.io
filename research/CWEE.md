@@ -4,7 +4,7 @@ title-ar: كيف اجتزت شهادة CWEE
 description: A short review of my CWEE journey.
 description-ar: ريفيو مختصر عن تجربتي مع CWEE.
 date: 2026-12-18
-cover: img/cwee-cover.gif
+cover: img/cwee.gif
 cover-style: photo
 cover-fit: full
 ---
