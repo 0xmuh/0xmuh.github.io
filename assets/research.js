@@ -144,29 +144,116 @@
 
   if (!document.body.dataset.manual) addEventListener('DOMContentLoaded', () => window.ResearchPage());
 
-  // still 0/1 background (default on research pages): looks like the rain, frozen and faint, so the page isn't plain
+  // still 0/1 background on research pages. Pick a style with  bg: <name>  at the top of a post:
+  //   edges (default) | rain | depth | stars | grid | dump
   function staticRain() {
     const c = document.getElementById('bin');
     if (!c || c.dataset.on) return; c.dataset.on = 'static';
-    const ctx = c.getContext('2d'), fs = 16;
-    function draw() {
-      c.width = innerWidth; c.height = innerHeight;
-      ctx.clearRect(0, 0, c.width, c.height); ctx.font = fs + 'px monospace';
-      const cols = Math.ceil(c.width / fs), rows = Math.ceil(c.height / fs);
-      for (let i = 0; i < cols; i++) {
-        let y = -Math.floor(Math.random() * rows);
-        while (y < rows) {                                  // a few frozen trails per column, brighter at the head
-          const len = 4 + Math.floor(Math.random() * 14);
-          for (let k = 0; k < len; k++) {
-            const a = 0.05 + 0.25 * (k / len);
-            ctx.fillStyle = k === len - 1 && Math.random() < 0.3 ? 'rgba(255,255,255,0.45)' : `rgba(150,150,150,${a})`;
-            ctx.fillText(rnd01(), i * fs, (y + k) * fs);
-          }
-          y += len + 4 + Math.floor(Math.random() * rows * 0.6);
-        }
-      }
+    const ctx = c.getContext('2d');
+    const style = (document.querySelector('meta[name="bg"]')?.content || 'edges').toLowerCase();
+    const R = () => Math.random();
+    function shade(W, H, mid) {                               // darker behind the article, so text stays easy to read
+      const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.12, W / 2, H / 2, Math.max(W, H) * 0.6);
+      g.addColorStop(0, `rgba(10,10,10,${mid})`); g.addColorStop(1, 'rgba(10,10,10,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
-    draw(); addEventListener('resize', draw);
+    const STYLES = {
+      // 1. frozen rain: columns of trails, brighter at the head
+      rain(W, H) {
+        const fs = 16; ctx.font = fs + 'px monospace';
+        for (let i = 0; i < W / fs; i++) {
+          let y = -Math.floor(R() * H / fs);
+          while (y < H / fs) {
+            const len = 4 + Math.floor(R() * 14);
+            for (let k = 0; k < len; k++) {
+              ctx.fillStyle = k === len - 1 && R() < 0.3 ? 'rgba(255,255,255,0.45)' : `rgba(150,150,150,${0.05 + 0.25 * k / len})`;
+              ctx.fillText(rnd01(), i * fs, (y + k) * fs);
+            }
+            y += len + 4 + Math.floor(R() * H / fs * 0.6);
+          }
+        }
+      },
+      // 2. depth: three layers of rain at different sizes, sparse
+      depth(W, H) {
+        for (const L of [{ fs: 11, d: 0.55, a: 0.10, h: 0.22 }, { fs: 15, d: 0.35, a: 0.16, h: 0.38 }, { fs: 21, d: 0.16, a: 0.22, h: 0.6 }]) {
+          ctx.font = L.fs + 'px monospace';
+          for (let i = 0; i < W / L.fs; i++) {
+            if (R() > L.d) continue;
+            let y = -Math.floor(R() * H / L.fs * 0.5);
+            while (y < H / L.fs) {
+              const len = 3 + Math.floor(R() * 10);
+              for (let k = 0; k < len; k++) {
+                const head = k === len - 1;
+                ctx.fillStyle = head ? `rgba(235,235,235,${L.h})` : `rgba(160,160,160,${L.a * (0.25 + 0.75 * k / len)})`;
+                ctx.fillText(rnd01(), i * L.fs, (y + k + 1) * L.fs);
+              }
+              y += len + 6 + Math.floor(R() * H / L.fs * 0.9);
+            }
+          }
+        }
+        shade(W, H, 0.85);
+      },
+      // 3. stars: single digits scattered like a night sky, a few bright ones
+      stars(W, H) {
+        const n = Math.round(W * H / 2600);
+        for (let i = 0; i < n; i++) {
+          const big = R() < 0.06, fs = big ? 18 : 10 + Math.floor(R() * 5);
+          ctx.font = fs + 'px monospace';
+          ctx.fillStyle = big ? 'rgba(240,240,240,0.55)' : `rgba(160,160,160,${0.08 + R() * 0.22})`;
+          ctx.fillText(rnd01(), R() * W, R() * H);
+        }
+        shade(W, H, 0.6);
+      },
+      // 4. grid: an even, very faint grid of digits with a soft wave of brighter ones
+      grid(W, H) {
+        const fs = 14, gx = 18, gy = 20; ctx.font = fs + 'px monospace';
+        for (let y = gy; y < H; y += gy) for (let x = 0; x < W; x += gx) {
+          const w = 0.5 + 0.5 * Math.sin(x / 140 + y / 90) * Math.cos(y / 160 - x / 300);
+          ctx.fillStyle = `rgba(170,170,170,${0.03 + 0.17 * w * w})`;
+          ctx.fillText(rnd01(), x, y);
+        }
+        shade(W, H, 0.7);
+      },
+      // 5. edges: digits only along the left and right sides, fading towards the middle
+      edges(W, H) {
+        const fs = 15; ctx.font = fs + 'px monospace';
+        const band = Math.max(120, (W - 820) / 2);
+        for (let x = 0; x < W; x += fs) {
+          const d = Math.min(x, W - x);
+          if (d > band) continue;
+          const k = 1 - d / band;
+          for (let y = fs; y < H; y += fs) {
+            if (R() > 0.35 + 0.5 * k) continue;
+            ctx.fillStyle = R() < 0.03 * k ? 'rgba(255,255,255,0.6)' : `rgba(160,160,160,${0.05 + 0.3 * k * k})`;
+            ctx.fillText(rnd01(), x, y);
+          }
+        }
+      },
+      // 6. dump: rows of binary bytes like a memory dump, very faint, with offsets
+      dump(W, H) {
+        const fs = 13; ctx.font = fs + 'px monospace';
+        const byte = () => Array.from({ length: 8 }, rnd01).join('');
+        let addr = Math.floor(R() * 0xfffff) & ~0xf;
+        for (let y = fs + 6; y < H; y += fs + 7) {
+          ctx.fillStyle = 'rgba(120,120,120,0.16)'; ctx.fillText(addr.toString(16).padStart(8, '0'), 12, y);
+          let x = 110;
+          while (x < W - 60) {
+            const hot = R() < 0.02;
+            ctx.fillStyle = hot ? 'rgba(240,240,240,0.5)' : `rgba(160,160,160,${0.06 + R() * 0.1})`;
+            const s = byte(); ctx.fillText(s, x, y); x += ctx.measureText(s + '  ').width;
+          }
+          addr += 16;
+        }
+        shade(W, H, 0.85);
+      },
+    };
+    function draw() {
+      const dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+      c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      (STYLES[style] || STYLES.edges)(W, H);
+    }
+    draw(); let to; addEventListener('resize', () => { clearTimeout(to); to = setTimeout(draw, 150); });
   }
 
   // binary rain: off on research pages, unless the post asks for it with  rain: on
