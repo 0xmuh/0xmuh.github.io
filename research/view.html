@@ -14,7 +14,6 @@
 <canvas id="bin" aria-hidden="true"></canvas>
 <main class="page">
   <nav class="topbar">
-    <a class="logo" href="../" aria-label="Home">0<b>1</b></a>
     <a class="btn" href="../#research">&larr; All research</a>
   </nav>
   <article>
@@ -56,7 +55,18 @@
       if (n === 'title') continue;
       const el = document.createElement('meta'); el.name = n; el.content = v; document.head.appendChild(el);
     }
-    body.innerHTML = marked.parse(text);
+    // language blocks:  :::en ... :::  and  :::ar ... :::  (anything outside them shows in both languages)
+    const re = /^:::[ \t]*(en|ar)[ \t]*\n([\s\S]*?)\n:::[ \t]*$/gm;
+    let html = '', last = 0, mm;
+    while ((mm = re.exec(text))) {
+      html += marked.parse(text.slice(last, mm.index));
+      const rtl = mm[1] === 'ar';
+      html += `<div data-lang="${mm[1]}" lang="${mm[1]}"${rtl ? ' dir="rtl"' : ''}>${marked.parse(mm[2])}</div>`;
+      last = re.lastIndex;
+    }
+    html += marked.parse(text.slice(last));
+    if (meta['title-ar']) { title.dataset.titleEn = t; title.dataset.titleAr = meta['title-ar']; }
+    body.innerHTML = html;
     window.ResearchPage();
   } catch (e) {
     title.textContent = 'not found';
