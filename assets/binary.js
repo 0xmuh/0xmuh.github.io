@@ -6,6 +6,10 @@
 
   function binaryImage(canvas, src, opts = {}) {
     const cell = opts.cell || 7;
+    // which characters to draw with: '01' by default, 'mixed' = letters, digits and symbols, or any string you give
+    const PRESET = { mixed: '0123456789ABCDEFGHJKLMNPRSTUVWXYZabcdefghkmnpqrstuvwxyz{}[]()<>$#@%&*=+-/\\|;:!?', hex: '0123456789ABCDEF', '': '01' };
+    const chars = Array.from(PRESET[(opts.chars || '').toLowerCase()] ?? opts.chars);
+    const pick = () => (Math.random() * chars.length) | 0;
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => {
@@ -42,7 +46,7 @@
           col[i] = `rgb(${Math.round(r * boost)},${Math.round(g * boost)},${Math.round(b * boost)})`;
           alpha[i] = lum < 0.06 ? 0 : Math.min(1, 0.08 + Math.pow(lum, 0.9) * 1.1);
         }
-        bits[i] = Math.random() < 0.5 ? 0 : 1;
+        bits[i] = pick();
       }
       ctx.font = `700 ${cell * 1.2}px "Courier New", monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -51,13 +55,13 @@
         for (let i = 0; i < n; i++) {
           if (!alpha[i]) continue;
           ctx.globalAlpha = alpha[i]; ctx.fillStyle = col[i];
-          ctx.fillText(bits[i], (i % cols) * cell + cell / 2, Math.floor(i / cols) * cell + cell / 2 + 1);
+          ctx.fillText(chars[bits[i]], (i % cols) * cell + cell / 2, Math.floor(i / cols) * cell + cell / 2 + 1);
         }
         ctx.globalAlpha = 1;
       };
       draw();
       canvas.dataset.ready = '1';
-      if (!reduce.matches) live.add({ canvas, bits, n, draw });
+      if (!reduce.matches) live.add({ canvas, bits, n, draw, pick });
     };
     img.onerror = () => canvas.remove();
     img.src = src;
@@ -72,7 +76,7 @@
         if (!c.canvas.isConnected) { live.delete(c); continue; }
         const r = c.canvas.getBoundingClientRect();
         if (r.bottom < 0 || r.top > innerHeight) continue;
-        for (let j = 0; j < c.n / 40; j++) c.bits[(Math.random() * c.n) | 0] ^= 1;
+        for (let j = 0; j < c.n / 40; j++) c.bits[(Math.random() * c.n) | 0] = c.pick();
         c.draw();
       }
     }
