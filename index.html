@@ -339,6 +339,9 @@
           if (k === 'cover-colors') info.coverColors = v;
           if (k === 'cover-position') info.coverPos = v;
           if (k === 'cover-fit') info.coverFit = v;
+          if (k === 'cover-chars') info.coverChars = v;
+          if (k === 'title-ar') info.titleAr = v;
+          if (k === 'description-ar') info.descriptionAr = v;
         });
         else { const h = text.match(/^#\s+(.+)$/m); if (h) info.title = h[1].trim(); }
       } else {
@@ -347,7 +350,7 @@
         info.title = doc.title.trim() || doc.querySelector('h1')?.textContent.trim() || info.title;
         info.description = meta('description');
         info.date = meta('date') || info.date;
-        info.cover = meta('cover'); info.coverStyle = meta('cover-style'); info.coverColors = meta('cover-colors'); info.coverPos = meta('cover-position'); info.coverFit = meta('cover-fit');
+        info.cover = meta('cover'); info.coverStyle = meta('cover-style'); info.coverColors = meta('cover-colors'); info.coverPos = meta('cover-position'); info.coverFit = meta('cover-fit'); info.coverChars = meta('cover-chars'); info.titleAr = meta('title-ar'); info.descriptionAr = meta('description-ar');
       }
     } catch {}
     return info;
@@ -383,7 +386,7 @@
           a.append(im);
         } else {
           const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); a.append(cv);
-          requestAnimationFrame(() => window.binaryImage(cv, src, { cell: 5, palette: /^(bwr|white-red)$/i.test(it.coverColors || '') ? 'bwr' : '', position: it.coverPos, fit: it.coverFit }));
+          requestAnimationFrame(() => window.binaryImage(cv, src, { cell: 5, palette: /^(bwr|white-red)$/i.test(it.coverColors || '') ? 'bwr' : '', position: it.coverPos, fit: it.coverFit, chars: it.coverChars }));
         }
       } else {
         const ph = document.createElement('div'); ph.className = 'noimg'; ph.setAttribute('aria-hidden', 'true');
@@ -391,9 +394,13 @@
       }
       const body = document.createElement('div'); body.className = 'body';
       const time = document.createElement('time'); time.textContent = it.date; if (it.date) time.dateTime = it.date;
-      const t = document.createElement('span'); t.className = 't'; t.textContent = it.title;
+      let lang = 'en'; try { lang = localStorage.getItem('research-lang') || (/^ar/i.test(navigator.language) ? 'ar' : 'en'); } catch {}
+      const ar = lang === 'ar' && it.titleAr;
+      const t = document.createElement('span'); t.className = 't'; t.textContent = ar ? it.titleAr : it.title;
+      if (ar) { t.dir = 'rtl'; t.style.fontFamily = 'Tahoma, "Segoe UI", sans-serif'; }
       body.append(time, t);
-      if (it.description) { const d = document.createElement('span'); d.className = 'd'; d.textContent = it.description; body.append(d); }
+      const desc = ar && it.descriptionAr ? it.descriptionAr : it.description;
+      if (desc) { const d = document.createElement('span'); d.className = 'd'; d.textContent = desc; if (ar && it.descriptionAr) { d.dir = 'rtl'; d.style.fontFamily = 'Tahoma, "Segoe UI", sans-serif'; } body.append(d); }
       a.append(body);
       li.append(a); list.append(li);
     }
