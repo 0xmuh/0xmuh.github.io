@@ -325,7 +325,7 @@
     try {
       const res = await fetch(`${CONFIG.folder}/${encodeURIComponent(name)}`, { cache: 'no-cache' });
       if (!res.ok) return info;
-      const text = await res.text();
+      const text = (await res.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^\s+(?=---)/, '');
       if (isMd) {
         const m = text.match(/^---\s*\n([\s\S]*?)\n---/);
         if (m) m[1].split('\n').forEach(line => {
