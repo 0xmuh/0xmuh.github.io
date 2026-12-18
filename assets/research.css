@@ -71,7 +71,8 @@ article { border: 1px solid var(--line); border-radius: 14px; background: var(--
 .post-head[dir="rtl"] h1, .prose [data-lang="ar"] h1, .prose [data-lang="ar"] h2, .prose [data-lang="ar"] h3, .prose [data-lang="ar"] h4 {
   font-family: "Noto Kufi Arabic", "IBM Plex Sans Arabic", Tahoma, sans-serif; font-weight: 800; letter-spacing: 0; }
 .prose [data-lang="ar"] { direction: rtl; text-align: right; line-height: 2; }
-.prose [data-lang="ar"] > * + * { margin-top: 1.1em; }
+.prose [data-lang] > * + * { margin-top: 1.2em; }   /* space between paragraphs, images and lists in both languages */
+.prose [data-lang] > img { margin-top: 1.4em; margin-bottom: .4em; }
 .prose [data-lang="ar"] pre, .prose [data-lang="ar"] code { font-family: "Courier New", monospace; }
 .post-head[dir="rtl"] { direction: rtl; }
 .post-head[dir="rtl"] .meta { direction: ltr; justify-content: flex-end; }
