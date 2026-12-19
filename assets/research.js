@@ -175,27 +175,36 @@
     const c = document.getElementById('bin'); if (!c || c.dataset.on) return; c.dataset.on = 'scan';
     const ctx = c.getContext('2d'), LH = 18;
     const pick = () => PAYLOADS[(Math.random() * PAYLOADS.length) | 0];
-    const row = () => ({ s: pick() + '    ' + pick() + '    ' + pick(), x: -Math.random() * 500, red: Math.random() < 0.12 });
-    let rows = [], off = 0, W = 0, H = 0;
+    let rows = [], off = 0, W = 0, H = 0, dpr = 1;
+    // each row is drawn once into a small image, then moved with drawImage so slow motion stays smooth
+    function row() {
+      const red = Math.random() < 0.12, text = pick() + '    ' + pick() + '    ' + pick();
+      const m = document.createElement('canvas').getContext('2d');
+      m.font = '11px monospace';
+      const w = Math.min(Math.ceil(m.measureText(text).width) + 4, 3000), h = LH;
+      m.canvas.width = w * dpr; m.canvas.height = h * dpr; m.scale(dpr, dpr);
+      m.font = '11px monospace'; m.textBaseline = 'top';
+      m.fillStyle = red ? 'rgba(255,60,60,0.28)' : 'rgba(200,200,200,0.2)';
+      m.fillText(text, 0, 3);
+      return { img: m.canvas, w, h, x: -Math.random() * 500 };
+    }
+    let shade = null;
     function draw() {
-      ctx.clearRect(0, 0, W, H); ctx.font = '11px monospace';
-      rows.forEach((r, j) => {
-        ctx.fillStyle = r.red ? 'rgba(255,60,60,0.28)' : 'rgba(200,200,200,0.2)';
-        ctx.fillText(r.s, r.x, j * LH - off);
-      });
-      const m = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.6);
-      m.addColorStop(0, 'rgba(10,10,10,0.5)'); m.addColorStop(1, 'rgba(10,10,10,0)');
-      ctx.fillStyle = m; ctx.fillRect(0, 0, W, H);
+      ctx.clearRect(0, 0, W, H);
+      rows.forEach((r, j) => ctx.drawImage(r.img, r.x, j * LH - off - 12, r.w, r.h));
+      ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
     }
     function size() {
-      const dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+      dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
       c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      shade = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.6);
+      shade.addColorStop(0, 'rgba(10,10,10,0.5)'); shade.addColorStop(1, 'rgba(10,10,10,0)');
       rows = Array.from({ length: Math.ceil(H / LH) + 2 }, row); draw();
     }
     let last = 0;
-    function loop(now) {
-      if (now - last > 33 && !document.hidden) {
-        const k = last ? Math.min(3, (now - last) / 33) : 1; last = now;
+    function loop(now) {                                   // every screen frame, speed based on time
+      const k = last ? Math.min(3, (now - last) / 33) : 1; last = now;
+      if (!document.hidden) {
         off += 0.6 * k;
         if (off >= LH) { off -= LH; rows.shift(); rows.push(row()); }
         draw();
