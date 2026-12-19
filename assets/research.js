@@ -171,6 +171,18 @@
     ";${IFS}cat${IFS}/etc/passwd${IFS}#",
     "<iframe srcdoc=\"<script>parent.postMessage(document.cookie,'*')</script>\">"
   ];
+
+  // quiet frame: the background fades out before the boxes, so nothing moves right next to them
+  function quietFrame(ctx, R, f, H) {
+    if (!R || !R.width) return;
+    const bg = 'rgba(10,10,10,1)', no = 'rgba(10,10,10,0)';
+    let g = ctx.createLinearGradient(R.left - f, 0, R.left, 0); g.addColorStop(0, no); g.addColorStop(1, bg);
+    ctx.fillStyle = g; ctx.fillRect(R.left - f, 0, f, H);
+    g = ctx.createLinearGradient(R.right, 0, R.right + f, 0); g.addColorStop(0, bg); g.addColorStop(1, no);
+    ctx.fillStyle = g; ctx.fillRect(R.right, 0, f, H);
+    ctx.fillStyle = bg; ctx.fillRect(R.left, 0, R.right - R.left, H);
+  }
+
   function startScan() {
     const c = document.getElementById('bin'); if (!c || c.dataset.on) return; c.dataset.on = 'scan';
     const ctx = c.getContext('2d'), LH = 18;
@@ -193,6 +205,7 @@
       ctx.clearRect(0, 0, W, H);
       rows.forEach((r, j) => ctx.drawImage(r.img, r.x, j * LH - off - 12, r.w, r.h));
       ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
+      quietFrame(ctx, document.querySelector('article')?.getBoundingClientRect(), 160, H);
     }
     function size() {
       dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
