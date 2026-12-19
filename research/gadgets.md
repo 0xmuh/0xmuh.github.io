@@ -1,6 +1,6 @@
 ---
-title: .NET Deserialization Gadget Chains
-title-ar: سلاسل الـ Gadgets في .NET
+title: .NET Deserialization Gadget Chains professional
+title-ar: سلاسل الـ Gadgets في .NET احترافي
 description: Soon
 description-ar: قريبًا
 date: Friday 13th
