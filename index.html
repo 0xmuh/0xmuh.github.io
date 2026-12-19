@@ -163,9 +163,23 @@
     const color = red ? `rgba(255,60,60,${Math.min(1, Ly.a * 1.5)})` : `rgba(200,200,200,${Ly.a})`;
     return { L, y, x: Math.random() * BW * 0.9 - BW * 0.35, sp: sprite(pick() + '    ' + pick(), Ly.f, color) };
   };
+
+  // quiet frame: the background fades out before the boxes, so nothing moves right next to them
+  function quietFrame(ctx, R, f, H) {
+    if (!R || !R.width) return;
+    const bg = 'rgba(10,10,10,1)', no = 'rgba(10,10,10,0)';
+    let g = ctx.createLinearGradient(R.left - f, 0, R.left, 0); g.addColorStop(0, no); g.addColorStop(1, bg);
+    ctx.fillStyle = g; ctx.fillRect(R.left - f, 0, f, H);
+    g = ctx.createLinearGradient(R.right, 0, R.right + f, 0); g.addColorStop(0, bg); g.addColorStop(1, no);
+    ctx.fillStyle = g; ctx.fillRect(R.right, 0, f, H);
+    ctx.fillStyle = bg; ctx.fillRect(R.left, 0, R.right - R.left, H);
+  }
+
   function drawBg() {
     ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, BW, BH);
     for (const it of items) ctx.drawImage(it.sp.img, it.x, it.y, it.sp.w, it.sp.h);
+    const a = document.querySelector('.card')?.getBoundingClientRect(), b = document.getElementById('research')?.getBoundingClientRect();
+    if (a && b) quietFrame(ctx, { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), width: 1 }, 100, BH);
   }
   function initRain() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
