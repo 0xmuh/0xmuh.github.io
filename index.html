@@ -497,5 +497,127 @@
   })();
 })();
 </script>
+<script>
+/* ---------- jump scare: after 5 minutes on the page, a skull made of 0/1 jumps at the viewer ----------
+   counts only time while the tab is visible, shows once per visit, click or any key closes it.
+   test it with ?scare=5 at the end of the address (5 = seconds) */
+(() => {
+  const test = Number(new URLSearchParams(location.search).get('scare'));
+  const AFTER = (test > 0 ? test : 300) * 1000;
+  try { if (!test && sessionStorage.getItem('scared')) return; } catch {}
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let spent = 0, last = performance.now();
+  const tick = setInterval(() => {
+    const now = performance.now();
+    if (!document.hidden) spent += now - last;
+    last = now;
+    if (spent >= AFTER) { clearInterval(tick); scare(); }
+  }, 250);
+
+  // pixel skull and crossbones, drawn at low resolution, then shown with big square pixels.
+  // the jaw is drawn on its own so it can open and close.
+  const PX = 48;                                              // grid size
+  function art(open) {
+    const m = document.createElement('canvas'); m.width = m.height = PX;
+    const g = m.getContext('2d'), W = '#fff';
+    g.fillStyle = W; g.strokeStyle = W; g.lineCap = 'round';
+    // crossbones (behind the skull)
+    g.lineWidth = 3.2;
+    [[7, 31, 37, 45], [37, 31, 7, 45]].forEach(([x1, y1, x2, y2]) => {
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      [[x1, y1], [x2, y2]].forEach(([x, y]) => {                // knobbly ends
+        const dx = x < 22 ? -1 : 1, dy = y < 38 ? -1 : 1;
+        g.beginPath(); g.arc(x + dx * 1.6, y - dy * 0.8, 2.2, 0, 7); g.fill();
+        g.beginPath(); g.arc(x - dx * 0.8, y + dy * 1.6, 2.2, 0, 7); g.fill();
+      });
+    });
+    // skull
+    g.beginPath(); g.ellipse(22, 14, 12.5, 11.5, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(12, 17); g.lineTo(32, 17); g.lineTo(30, 25); g.lineTo(14, 25); g.closePath(); g.fill();
+    // lower jaw, moves down when the mouth opens; a black edge keeps it apart from the bones
+    g.globalCompositeOperation = 'destination-out'; g.fillRect(14, 26 + open, 16, 7);
+    g.globalCompositeOperation = 'source-over'; g.fillRect(15, 27 + open, 14, 5);
+    g.globalCompositeOperation = 'destination-out';
+    g.fillRect(14, 25, 16, 2 + open);                            // the gap between the jaws
+    [15, 18, 21, 24, 27].forEach(x => {                          // gaps between teeth, top and bottom
+      g.fillRect(x + 2, 23, 1, 2); g.fillRect(x + 2, 27 + open, 1, 2);
+    });
+    const eye = (x) => { g.beginPath(); g.ellipse(x, 16, 3.6, 3.2, 0, 0, 7); g.fill(); };
+    eye(16.5); eye(27.5);                                        // black eye sockets
+    g.beginPath(); g.moveTo(22, 19.2); g.lineTo(20.4, 22.2); g.lineTo(23.6, 22.2); g.closePath(); g.fill();   // nose
+    // hard pixel edges: every grid cell is either fully on or off
+    const d = g.getImageData(0, 0, PX, PX); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0;
+    g.globalCompositeOperation = 'source-over'; g.putImageData(d, 0, 0);
+    return m;
+  }
+
+  function scare() {
+    try { sessionStorage.setItem('scared', '1'); } catch {}
+    const box = document.createElement('div');
+    box.setAttribute('role', 'presentation');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer';
+    const cv = document.createElement('canvas'), say = document.createElement('div');
+    say.style.cssText = 'font-family:"Courier New",monospace;color:#ff2a2a;font-size:clamp(18px,4vw,34px);letter-spacing:6px;margin-top:14px;min-height:1.3em;text-shadow:0 0 14px rgba(255,0,0,.7)';
+    box.append(cv, say); document.body.appendChild(box);
+
+    const frames = [0, 1.5, 3].map(o => art(o));               // jaw closed, half open, open
+    const side = Math.min(innerWidth * 0.8, innerHeight * 0.72);
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = cv.height = Math.round(side * dpr); cv.style.width = cv.style.height = side + 'px';
+    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+    const S = cv.width, t0 = performance.now();
+    let talking = true;
+    const tint = (src, color) => {                               // the art in one colour
+      const t = document.createElement('canvas'); t.width = t.height = PX;
+      const x = t.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in';
+      x.fillStyle = color; x.fillRect(0, 0, PX, PX); return t;
+    };
+    const tinted = frames.map(f => ({ w: f, r: tint(f, '#ff2a2a'), b: tint(f, '#22d3ff') }));
+
+    function frame(now) {
+      if (!box.isConnected) return;
+      const t = Math.max(0, now - t0);
+      // the mouth chatters while the words are typed, then rests closed
+      const j = talking && !calm ? [0, 1, 2, 1][Math.floor(t / 70) % 4] : 0;
+      const f = tinted[j];
+      c.clearRect(0, 0, S, S);
+      const split = (calm ? 0.004 : 0.008 + (Math.random() < 0.1 ? 0.02 : 0)) * S;   // colour split, with a random kick
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = 0.85; c.drawImage(f.r, -split, 0, S, S); c.drawImage(f.b, split, 0, S, S);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      c.shadowColor = 'rgba(255,255,255,.6)'; c.shadowBlur = S * 0.02;
+      c.drawImage(f.w, 0, 0, S, S); c.shadowBlur = 0;
+      // now and then a slice of the picture slips sideways
+      if (!calm && Math.random() < 0.12) {
+        const y = Math.random() * S, h = S * (0.02 + Math.random() * 0.05);
+        c.drawImage(cv, 0, y, S, h, (Math.random() - 0.5) * S * 0.06, y, S, h);
+      }
+      // scan lines
+      c.fillStyle = 'rgba(0,0,0,.28)';
+      for (let y = 0; y < S; y += Math.max(2, S / 180)) c.fillRect(0, y, S, Math.max(1, S / 400));
+      // the jump: starts big and shaking, settles in 0.4s
+      if (!calm) {
+        const k = Math.max(0, 1 - t / 400);
+        cv.style.transform = `scale(${1 + 0.35 * k}) translate(${(Math.random() - .5) * 24 * k}px,${(Math.random() - .5) * 24 * k}px)`;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    const text = 'STILL HERE?';
+    let i = 0;
+    const typer = setTimeout(function type() { say.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(type, 90); else setTimeout(() => (talking = false), 250); }, 450);
+
+    function close() {
+      clearTimeout(typer); removeEventListener('keydown', close);
+      box.style.transition = 'opacity .35s'; box.style.opacity = '0';
+      setTimeout(() => box.remove(), 360);
+    }
+    box.addEventListener('click', close);
+    addEventListener('keydown', close);
+    setTimeout(close, 3200);
+  }
+})();
+</script>
 </body>
 </html>
