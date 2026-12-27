@@ -83,7 +83,7 @@
     <a class="btn" href="https://tryhackme.com/p/0x.mu" target="_blank" rel="noopener">TryHackMe</a>
   </div>
 
-  <div class="tag">&gt; <span id="tag">access granted</span> <span class="cursor">_</span></div>
+  <div class="tag">&gt; <span id="tag">try hard</span> <span class="cursor">_</span></div>
 </div>
 
 <section class="panel" id="research" aria-labelledby="research-h">
@@ -145,7 +145,10 @@
   ];
   // background: well-known payloads floating up in three layers (far = small and dim, near = larger and brighter)
   const pick = () => PAYLOADS[(Math.random() * PAYLOADS.length) | 0];
-  const LAYERS = [{ f: 10, a: 0.10, v: 0.15 }, { f: 12, a: 0.17, v: 0.30 }, { f: 14, a: 0.27, v: 0.55 }];
+  // three sizes (far = small and dim, near = larger and brighter); all lines move at the same speed
+  // and each line has its own height band, so two lines never pass over each other
+  const LAYERS = [{ f: 10, a: 0.10 }, { f: 12, a: 0.17 }, { f: 14, a: 0.27 }];
+  const SPEED = 0.35, GAP = 6;
   let BW = 0, BH = 0, items = [];
   // each line is drawn once into its own small image, then moved with drawImage:
   // images can sit between pixels, so slow motion stays smooth (plain text snaps to whole pixels)
@@ -185,17 +188,19 @@
     const dpr = Math.min(devicePixelRatio || 1, 2);
     BW = innerWidth; BH = innerHeight;
     c.width = BW * dpr; c.height = BH * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const per = Math.max(6, Math.round(BH / 60));          // lines per layer, more on taller screens
     items = [];
-    LAYERS.forEach((L, i) => { for (let n = 0; n < per; n++) items.push(item(i, Math.random() * BH)); });
+    for (let y = 0; y < BH + 40; ) { const it = item((Math.random() * 3) | 0, y); items.push(it); y += it.sp.h + GAP; }
     if (reduce.matches) drawBg();      // reduced motion: one still frame
   }
   let lastStep = 0;
   function stepRain() {
     const now = performance.now(), k = lastStep ? Math.min(3, (now - lastStep) / 33) : 1; lastStep = now;
-    for (const it of items) {
-      it.y -= LAYERS[it.L].v * k;
-      if (it.y < -20) Object.assign(it, item(it.L, BH + 20));
+    for (const it of items) it.y -= SPEED * k;
+    while (items.length && items[0].y < -items[0].sp.h) items.shift();          // gone off the top
+    let lastIt = items[items.length - 1];
+    while (!lastIt || lastIt.y + lastIt.sp.h + GAP < BH + 40) {                 // new line under the last one
+      const y = lastIt ? lastIt.y + lastIt.sp.h + GAP : BH;
+      lastIt = item((Math.random() * 3) | 0, y); items.push(lastIt);
     }
     drawBg();
   }
