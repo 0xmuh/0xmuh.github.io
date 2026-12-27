@@ -498,12 +498,12 @@
 })();
 </script>
 <script>
-/* ---------- jump scare: after 5 minutes on the page, a skull made of 0/1 jumps at the viewer ----------
+/* ---------- jump scare: after 3 minutes on the home page, a skull made of 0/1 jumps at the viewer ----------
    counts only time while the tab is visible, shows once per visit, click or any key closes it.
    test it with ?scare=5 at the end of the address (5 = seconds) */
 (() => {
   const test = Number(new URLSearchParams(location.search).get('scare'));
-  const AFTER = (test > 0 ? test : 300) * 1000;
+  const AFTER = (test > 0 ? test : 180) * 1000;
   try { if (!test && sessionStorage.getItem('scared')) return; } catch {}
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let spent = 0, last = performance.now();
@@ -551,8 +551,39 @@
     return m;
   }
 
+  /* ---------- sound: a deep demon roar on the jump ----------
+     browsers only allow sound after the visitor has clicked or typed on the page, so the audio is
+     unlocked on the first click or key press; without one, the skull still shows, just silent */
+  let AC = null;
+  const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {} };
+  addEventListener('pointerdown', unlock, { once: true });
+  addEventListener('keydown', unlock, { once: true });
+  function roar() {
+    if (!AC || AC.state !== 'running') return;
+    const t = AC.currentTime, o = AC.createGain(), comp = AC.createDynamicsCompressor();
+    const loud = AC.createGain(); loud.gain.value = 2.2;             // after the compressor, so it stays loud without cracking
+    o.gain.value = 1.4; comp.threshold.value = -20; comp.ratio.value = 12;
+    o.connect(comp).connect(loud).connect(AC.destination);
+    const dist = k => { const w = AC.createWaveShaper(), n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } w.curve = c; return w; };
+    const env = (g, a, h, r, v) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v, t + a + h); g.gain.exponentialRampToValueAtTime(0.001, t + a + h + r); };
+    const b = AC.createBuffer(1, AC.sampleRate * 1.6, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = AC.createBufferSource(); n.buffer = b;
+    const lp = AC.createBiquadFilter(), g = AC.createGain();       // growling throat
+    lp.type = 'lowpass'; lp.Q.value = 8;
+    lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(900, t + 0.3); lp.frequency.linearRampToValueAtTime(200, t + 1.5);
+    const am = AC.createOscillator(), ag = AC.createGain(); am.frequency.value = 32; ag.gain.value = 0.5; am.connect(ag).connect(g.gain);
+    env(g, 0.05, 0.9, 0.6, 0.8);
+    n.connect(dist(30)).connect(lp).connect(g).connect(o); n.start(t); am.start(t); am.stop(t + 1.6);
+    const s = AC.createOscillator(), sg = AC.createGain(), sl = AC.createBiquadFilter();  // deep body of the roar
+    s.type = 'sawtooth'; s.frequency.setValueAtTime(70, t); s.frequency.linearRampToValueAtTime(45, t + 1.4);
+    sl.type = 'lowpass'; sl.frequency.value = 400; env(sg, 0.05, 0.9, 0.5, 0.5);
+    s.connect(dist(10)).connect(sl).connect(sg).connect(o); s.start(t); s.stop(t + 1.6);
+  }
+
   function scare() {
     try { sessionStorage.setItem('scared', '1'); } catch {}
+    roar();
     const box = document.createElement('div');
     box.setAttribute('role', 'presentation');
     box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer';
