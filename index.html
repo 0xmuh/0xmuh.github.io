@@ -23,7 +23,11 @@
     border:1px solid var(--dim); border-radius:14px;
     background:#0c0c0c; box-shadow:0 0 40px rgba(255,255,255,.12);
     max-width:760px; width:92%; display:flex; flex-direction:column; align-items:center; }
-  .face-wrap{ width:100%; display:flex; justify-content:center; margin-bottom:14px; }
+  .face-wrap{ width:100%; display:flex; justify-content:center; margin-bottom:14px; overflow:hidden; }
+  /* the face rises up from the bottom when the page opens */
+  #face{ animation:rise 1.6s cubic-bezier(.2,.9,.25,1.05) .2s both; }
+  @keyframes rise{ from{ transform:translateY(100%); } to{ transform:translateY(0); } }
+  @media (prefers-reduced-motion: reduce){ #face{ animation:none; } }
   #face{ display:block; max-width:100%; height:auto; cursor:crosshair; }
   .hint{ color:var(--dim); font-size:12px; letter-spacing:2px; direction:ltr; margin-bottom:18px; height:40px; display:flex; align-items:center; justify-content:center; transition:color .2s; }
   .hint.icu{ color:#fff; font-size:clamp(20px, 6vw, 30px); font-weight:700; letter-spacing:8px; white-space:pre; text-shadow:0 0 16px rgba(255,255,255,.8); }
@@ -555,11 +559,21 @@
      browsers only allow sound after the visitor has clicked or typed on the page, so the audio is
      unlocked on the first click or key press; without one, the skull still shows, just silent */
   let AC = null;
-  const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {} };
-  addEventListener('pointerdown', unlock, { once: true });
-  addEventListener('keydown', unlock, { once: true });
+  const GESTURES = ['pointerdown', 'pointerup', 'mousedown', 'click', 'touchstart', 'touchend', 'keydown'];
+  function unlock() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';   // iPhone: play even when the silent switch is on
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state !== 'running') AC.resume();
+      const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource();  // a silent blip, which older iPhones need to unlock audio
+      src.buffer = b; src.connect(AC.destination); src.start(0);
+      if (AC.state === 'running') GESTURES.forEach(e => removeEventListener(e, unlock, true));
+    } catch {}
+  }
+  GESTURES.forEach(e => addEventListener(e, unlock, true));
   function roar() {
-    if (!AC || AC.state !== 'running') return;
+    if (!AC) return;
+    if (AC.state !== 'running') { AC.resume().then(() => { if (AC.state === 'running') roar(); }).catch(() => {}); return; }
     const t = AC.currentTime, o = AC.createGain(), comp = AC.createDynamicsCompressor();
     const loud = AC.createGain(); loud.gain.value = 2.2;             // after the compressor, so it stays loud without cracking
     o.gain.value = 1.4; comp.threshold.value = -20; comp.ratio.value = 12;
